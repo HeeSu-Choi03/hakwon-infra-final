@@ -1,0 +1,20 @@
+주입(mon 교체 시작) 22:49:33
+data.cloudstack_zone.dku: Read complete after 0s [id=7b9de49f-6879-4b4e-8c0c-13f7ff0a86d4]
+data.cloudstack_service_offering.small: Read complete after 0s [id=aef579fb-925b-4ef3-afa4-1aa72a3903ba]
+data.cloudstack_service_offering.medium: Read complete after 0s [id=4ef06575-4528-437c-a104-1efafeac3766]
+data.cloudstack_template.ubuntu: Read complete after 0s [id=5e526193-3f7d-4929-bf6b-bc3360f2a3d8]
+terraform_data.provision_mon: Destroying... [id=eaa9bf1b-4bc4-cdd4-2bc4-e56a52361e6c]
+terraform_data.provision_mon: Destruction complete after 0s
+terraform_data.bastion_mtu: Destroying... [id=d1a2b0c2-a12c-e343-66cd-4a97eb0c08e2]
+terraform_data.bastion_mtu: Destruction complete after 0s
+cloudstack_instance.mon: Destroying... [id=52f5d1c6-72ab-4fbe-ab6a-2a0dc470683a]
+cloudstack_instance.mon: Destruction complete after 28s
+cloudstack_instance.mon: Creating...
+cloudstack_instance.mon: Creation complete after 22s [id=f950b575-0af3-4255-a850-ea97ebd959db]
+cloudstack_port_forward.mgmt: Modifications complete after 17s [id=62cb50d7-fe51-4e63-806f-b4e9a0f38aef]
+terraform_data.bastion_mtu: Creating...
+terraform_data.bastion_mtu: Creation complete after 49s [id=cbbc4ca8-48a3-95c3-025d-03f2806121d6]
+terraform_data.provision_mon: Creating...
+terraform_data.provision_mon: Creation complete after 1s [id=875e166c-079c-f5f1-ef79-6b1c44dd62dd]
+Apply complete! Resources: 3 added, 1 changed, 3 destroyed.
+apply 종료 22:51:33

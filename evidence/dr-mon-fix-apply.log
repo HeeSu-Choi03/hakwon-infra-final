@@ -1,0 +1,9 @@
+fix(mon 교체) 시작 23:02:50
+terraform_data.provision_mon: Destruction complete after 0s
+terraform_data.bastion_mtu: Destruction complete after 0s
+cloudstack_instance.mon: Destruction complete after 46s
+cloudstack_instance.mon: Creation complete after 21s [id=523fb7a2-21a3-4702-b697-cc096e35c3e0]
+terraform_data.bastion_mtu: Creation complete after 42s [id=40a8df8c-1629-fc14-cebd-e4901d9dc93b]
+terraform_data.provision_mon: Creation complete after 1s [id=719cc02c-fe5b-fa6d-45e4-30cc942e3fae]
+Apply complete! Resources: 3 added, 1 changed, 3 destroyed.
+종료 23:05:07

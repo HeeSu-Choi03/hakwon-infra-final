@@ -23,3 +23,5 @@
 | matplotlib | 3.10 | PSF 기반(matplotlib License) | https://github.com/matplotlib/matplotlib | 다이어그램 그림 생성 |
 | python-docx | 1.x | MIT | https://github.com/python-openxml/python-docx | 리포트 docx 변환 |
 | gitleaks | 8.30.1 | MIT | https://github.com/gitleaks/gitleaks | 시크릿 탐지 |
+| simple-icons | 16.39.0 | CC0 1.0 | https://github.com/simple-icons/simple-icons | 구성도 제품 아이콘(docs/icons). 각 상표는 해당 소유자의 것 |
+| draw.io (diagrams.net) | 데스크톱 최신 | Apache-2.0 | https://github.com/jgraph/drawio | 구성도 편집·PNG 내보내기 |

@@ -1,0 +1,25 @@
+Prometheus 규칙 상태 (mon,  2026-12-03 23:14 KST )
+그룹        이름                         등급      상태        health
+backup    BackupReceiverDown         page    inactive  ok
+backup    BackupWALLagging           page    inactive  ok
+backup    BackupBaseStale            ticket  inactive  ok
+backup    BackupTelemetryMissing     page    inactive  ok
+backup    DiskSpaceLow               ticket  inactive  ok
+hakwon    SLOBurnRateFast            page    inactive  ok
+hakwon    SLOBurnRateSlow            ticket  inactive  ok
+hakwon    InstanceDown               ticket  inactive  ok
+hakwon    WebProbeFailed             ticket  inactive  ok
+hakwon    PostgresDown               page    inactive  ok
+hakwon    NoPostgresPrimary          page    inactive  ok
+security  SSHAuthFailures            page    inactive  ok
+security  HttpAuthDeniedSpike        page    inactive  ok
+security  IntegrityViolation         page    inactive  ok
+security  SecurityTelemetryMissing   page    inactive  ok
+security  TLSCertExpiringSoon        ticket  inactive  ok
+
+--- 재현: WAL 수신기 중지 → BackupReceiverDown ---
+주입: pg-receivewal 중지 23:14:57
+Alertmanager 수신: BackupReceiverDown severity=page receiver=['page'] 23:17:08 (주입 후 133s)
+조치 문구: journalctl -u pg-receivewal 확인 → 재시작. 그동안 RPO는 마지막 베이스 백업 시점
+완화: 재시작 23:17:09
+hakwon_backup_receiver_up 1 | hakwon_backup_wal_lag_bytes 0 | hakwon_backup_base_age_seconds 278

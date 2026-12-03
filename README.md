@@ -43,8 +43,11 @@ terraform apply                                 # plan 확인 후
 | 400 RPS, web 3대 | p95 126ms, 오류 0% (web 2대일 때 1167ms, 11-24 측정) |
 | 웹 앱 1대 장애 | 성공률 100% (우회 적용 전 50%) |
 | DB primary 장애 | RTO 11.3초, RPO 0 |
-| 암호화 백업 복구 | 출석 9,132건 일치, 복구 4초 |
-| 롤링 교체 중 가용성 | 100% (LB drain 적용 전 98.99%) |
+| 암호화 백업 복구 | 출석 9,135건 일치, 복구 21초 |
+| mon(백업 서버) 소실 → 오프사이트 사본 복구 | 4분 32초 (1차 시도 실패 → 슬롯·WAL 포함 백업으로 수정) |
+| 긴급 취약점 패치 (S5) | HIGH 3건 포함 7건 → 0건, 롤링 중 실패 0건 / 1,811건 |
+| 백업 수신기 정지 감지 | 133초 만에 page 경보 |
+| 롤링 교체 중 가용성 | 실패 0건 / 1,852건, 95% 신뢰 하한 99.84% (LB drain 적용 전 98.99%) |
 | 보안 경보 (SSH 대입·토큰 추측·설정 변조) | 3종 모두 탐지, 34~83초 |
 | destroy → apply | 255초 + 274초, 다시 plan 변경 0 |
 | 정책 검사 P1~P5 | 위반 0건 |
@@ -58,6 +61,7 @@ python scripts/kick.py                  # seed 재부팅 뒤 다른 tier에서 �
 python scripts/load.py 50 60 50rps      # 부하
 python scripts/failover_web.py          # 웹 앱 장애
 python scripts/failover_db.py           # DB 장애 (RTO/RPO)
+python scripts/offsite_backup.py        # mon 백업을 암호화 번들로 PC에 복사 (3-2-1 오프사이트)
 powershell -File scripts/rolling.ps1    # 웹 롤링 교체 + 가용성 프로브
 powershell -File scripts/repro.ps1      # destroy → apply
 python policies/check_plan.py <plan.json>

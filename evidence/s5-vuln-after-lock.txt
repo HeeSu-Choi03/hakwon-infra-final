@@ -1,0 +1,13 @@
+S5 — 패치 후보 검사 (FastAPI 0.165.0, Starlette 1.10.0, 하위 의존성까지 고정)
+
+Report Summary
+
+┌──────────────────┬──────┬─────────────────┐
+│      Target      │ Type │ Vulnerabilities │
+├──────────────────┼──────┼─────────────────┤
+│ requirements.txt │ pip  │        0        │
+└──────────────────┴──────┴─────────────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+

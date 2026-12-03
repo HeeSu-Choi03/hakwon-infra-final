@@ -1,0 +1,56 @@
+S5 긴급 취약점 — 탐지 (2026-12-03 22:05 KST)
+검사 대상: 운영 중인 web01 컨테이너의 pip freeze (직접 의존성 + 하위 의존성)
+
+annotated-types==0.8.0
+anyio==4.16.0
+click==8.5.1
+fastapi==0.115.6
+h11==0.16.0
+idna==3.20
+psycopg==3.2.3
+psycopg-binary==3.2.3
+psycopg-pool==3.2.4
+pydantic==2.14.4
+pydantic_core==2.50.5
+redis==5.2.1
+starlette==0.41.3
+typing-inspection==0.4.5
+typing_extensions==4.16.0
+uvicorn==0.34.0
+
+
+Report Summary
+
+┌──────────────────┬──────┬─────────────────┐
+│      Target      │ Type │ Vulnerabilities │
+├──────────────────┼──────┼─────────────────┤
+│ requirements.txt │ pip  │        7        │
+└──────────────────┴──────┴─────────────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+
+requirements.txt (pip)
+======================
+Total: 7 (UNKNOWN: 0, LOW: 1, MEDIUM: 3, HIGH: 3, CRITICAL: 0)
+
+┌───────────┬────────────────┬──────────┬────────┬───────────────────┬───────────────┬──────────────────────────────────────────────────────────────┐
+│  Library  │ Vulnerability  │ Severity │ Status │ Installed Version │ Fixed Version │                            Title                             │
+├───────────┼────────────────┼──────────┼────────┼───────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ starlette │ CVE-2025-62727 │ HIGH     │ fixed  │ 0.41.3            │ 0.49.1        │ starlette: Starlette DoS via Range header merging            │
+│           ├────────────────┤          │        │                   ├───────────────┼──────────────────────────────────────────────────────────────┤
+│           │ CVE-2026-48818 │          │        │                   │ 1.1.0         │ starlette: Starlette: SSRF and NTLM credential theft via UNC │
+│           ├────────────────┤          │        │                   ├───────────────┼──────────────────────────────────────────────────────────────┤
+│           │ CVE-2026-54283 │          │        │                   │ 1.3.1         │ starlette: Starlette: request.form() limits silently ignored │
+│           ├────────────────┼──────────┤        │                   ├───────────────┼──────────────────────────────────────────────────────────────┤
+│           │ CVE-2025-54121 │ MEDIUM   │        │                   │ 0.47.2        │ starlette: Starlette denial-of-service                       │
+│           ├────────────────┤          │        │                   ├───────────────┼──────────────────────────────────────────────────────────────┤
+│           │ CVE-2026-48710 │          │        │                   │ 1.0.1         │ starlette: Starlette: Security restriction bypass via        │
+│           ├────────────────┤          │        │                   ├───────────────┼──────────────────────────────────────────────────────────────┤
+│           │ CVE-2026-48817 │          │        │                   │ 1.1.0         │ starlette: Starlette: Information disclosure and unintended  │
+│           ├────────────────┼──────────┤        │                   ├───────────────┼──────────────────────────────────────────────────────────────┤
+│           │ CVE-2026-54282 │ LOW      │        │                   │ 1.3.0         │ starlette: Starlette: Information disclosure due to improper │
+│           │                │          │        │                   │               │ HTTP request path validation                                 │
+└───────────┴────────────────┴──────────┴────────┴───────────────────┴───────────────┴──────────────────────────────────────────────────────────────┘
+참고: 같은 시각 저장소 app/ 검사(직접 의존성만 적힌 requirements.txt)는 0건 → evidence/trivy-app.txt

@@ -147,7 +147,7 @@ def incident():
 
 
 if __name__ == "__main__":
-    architecture()
+    # 그림 1(아키텍처)은 docs/drawio_arch.py(draw.io)로 만든다
     flows()
     incident()
     secmon()

@@ -1,0 +1,47 @@
+﻿== web[0] 교체 22:07:34
+drain hakwon-web01: LB 남은 멤버 ['hakwon-web02', 'hakwon-web03']
+
+exceptional situations such as recovering from errors or mistakes, or when
+Terraform specifically suggests to use it as part of an error message.
+only for exceptional situations such as recovering from errors or mistakes,
+or when Terraform specifically suggests to use it as part of an error
+Apply complete! Resources: 2 added, 0 changed, 2 destroyed.
+powershell : Connection to <web01> closed by remote host.
+At line:1 char:350
++ ... 계및구축\최종과제"; powershell -ExecutionPolicy Bypass -File scripts\rolling. ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Connection to 1...by remote host.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+stdio forwarding failed
+   web[0] 준비됨 22:12:14
+Apply complete! Resources: 0 added, 1 changed, 0 destroyed.
+   web[0] LB 복귀 22:12:37
+== web[1] 교체 22:12:37
+drain hakwon-web02: LB 남은 멤버 ['hakwon-web03', 'hakwon-web01']
+exceptional situations such as recovering from errors or mistakes, or when
+Terraform specifically suggests to use it as part of an error message.
+only for exceptional situations such as recovering from errors or mistakes,
+or when Terraform specifically suggests to use it as part of an error
+Apply complete! Resources: 2 added, 0 changed, 2 destroyed.
+client_loop: send disconnect: Unknown error
+stdio forwarding failed
+stdio forwarding failed
+   web[1] 준비됨 22:18:39
+Apply complete! Resources: 0 added, 1 changed, 0 destroyed.
+   web[1] LB 복귀 22:19:02
+== web[2] 교체 22:19:02
+drain hakwon-web03: LB 남은 멤버 ['hakwon-web01', 'hakwon-web02']
+exceptional situations such as recovering from errors or mistakes, or when
+Terraform specifically suggests to use it as part of an error message.
+only for exceptional situations such as recovering from errors or mistakes,
+or when Terraform specifically suggests to use it as part of an error
+Apply complete! Resources: 2 added, 0 changed, 2 destroyed.
+client_loop: send disconnect: Unknown error
+Connection timed out during banner exchange
+stdio forwarding failed
+   web[2] 준비됨 22:24:34
+Apply complete! Resources: 0 added, 1 changed, 0 destroyed.
+   web[2] LB 복귀 22:24:51
+
+

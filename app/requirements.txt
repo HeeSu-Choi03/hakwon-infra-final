@@ -1,5 +1,19 @@
-fastapi==0.115.6
-uvicorn==0.34.0
-psycopg[binary]==3.2.3
+# 하위 의존성까지 전부 고정한다(S5: 직접 의존성만 적으면 Trivy가 starlette 취약점을 못 봄). 갱신: python:3.12-slim에서 pip install 후 pip freeze
+annotated-doc==0.0.7
+annotated-types==0.8.0
+anyio==4.16.0
+click==8.5.1
+fastapi==0.165.0
+h11==0.16.0
+idna==3.20
+opentelemetry-api==1.45.3
+psycopg==3.2.3
+psycopg-binary==3.2.3
 psycopg-pool==3.2.4
+pydantic==2.14.4
+pydantic_core==2.50.5
 redis==5.2.1
+starlette==1.10.0
+typing-inspection==0.4.5
+typing_extensions==4.16.0
+uvicorn==0.34.0

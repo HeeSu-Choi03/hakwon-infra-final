@@ -36,8 +36,11 @@ resource "cloudstack_instance" "web" {
   network_id       = cloudstack_network.tier["web"].id
   ip_address       = local.ip.web[count.index]
   keypair          = cloudstack_ssh_keypair.admin.name
-  expunge          = true                    # destroy 시 볼륨까지 회수 (한도 반환)
-  lifecycle { ignore_changes = [user_data] } # 실제 설정은 provision.tf가 SSH로 넣는다
+  expunge          = true # destroy 시 볼륨까지 회수 (한도 반환)
+  lifecycle {
+    ignore_changes       = [user_data] # 실제 설정은 provision.tf가 SSH로 넣는다
+    replace_triggered_by = [terraform_data.ud_web[count.index]]
+  }
   user_data = local.ud_web[count.index]
 }
 
@@ -51,7 +54,10 @@ resource "cloudstack_instance" "db" {
   ip_address       = local.ip.db[count.index]
   keypair          = cloudstack_ssh_keypair.admin.name
   expunge          = true
-  lifecycle { ignore_changes = [user_data] } # 실제 설정은 provision.tf가 SSH로 넣는다
+  lifecycle {
+    ignore_changes       = [user_data]
+    replace_triggered_by = [terraform_data.ud_db[count.index]]
+  }
   user_data = local.ud_db[count.index]
 }
 
@@ -64,7 +70,10 @@ resource "cloudstack_instance" "mon" {
   ip_address       = local.ip.mon
   keypair          = cloudstack_ssh_keypair.admin.name
   expunge          = true
-  lifecycle { ignore_changes = [user_data] } # 실제 설정은 provision.tf가 SSH로 넣는다
+  lifecycle {
+    ignore_changes       = [user_data]
+    replace_triggered_by = [terraform_data.ud_mon]
+  }
   user_data = local.ud_mon
 }
 
@@ -100,4 +109,19 @@ locals {
     backup_pw  = local.pw.backup
     sec_dash   = base64gzip(file("${path.module}/templates/security-dashboard.json"))
   }))
+}
+
+# 설정(cloud-config)이 바뀌면 해당 VM만 교체한다. user_data는 ignore_changes라 이것이 없으면
+# 템플릿을 고쳐도 plan이 "변경 0"을 보이고 실행 중인 VM은 옛 설정 그대로다(2026-12-03 발견).
+# DB가 "must be replaced"로 나오면 CLAUDE.md 규칙대로 apply 전에 멈춘다.
+resource "terraform_data" "ud_web" {
+  count = var.web_count
+  input = sha256(local.ud_web[count.index])
+}
+resource "terraform_data" "ud_db" {
+  count = 2
+  input = sha256(local.ud_db[count.index])
+}
+resource "terraform_data" "ud_mon" {
+  input = sha256(local.ud_mon)
 }

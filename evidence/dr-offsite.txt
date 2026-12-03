@@ -1,0 +1,23 @@
+오프사이트 사본: offsite\hakwon-20261203-230843.tar.enc 88.1 MB, 16.9s
+sha256: 274e163568589944558355626a4c4b81c00ded1b93b891b440a2056f17d00b98
+복사 완료 시각: 2026-12-03 23:09:00
+사본 뒤 쓰기 완료, 운영 DB: 9136 / 2026-12-03 14:09:02.91168+00 23:09:18
+주입(mon 삭제·교체 시작) 23:09:25
+terraform_data.provision_mon: Destruction complete after 0s
+terraform_data.bastion_mtu: Destruction complete after 0s
+cloudstack_instance.mon: Destruction complete after 28s
+cloudstack_instance.mon: Creation complete after 22s [id=9f52ebae-c6f7-45c9-85ba-ea7e1c92a4e7]
+terraform_data.bastion_mtu: Creation complete after 48s [id=e0718f69-d56d-8887-b6a4-240208b69a73]
+terraform_data.provision_mon: Creation complete after 1s [id=951fbb98-c8a6-43a8-dcfd-6a6a40713a86]
+Apply complete! Resources: 3 added, 1 changed, 3 destroyed.
+apply 종료 23:11:25
+새 mon 준비(cloud-init done) 23:13:26
+오프사이트 번들 업로드 hakwon-20261203-230843.tar.enc 10.4s 23:13:37
+오프사이트 번들 사용: bundle.enc
+베이스 백업: base-20261203-140843.tar.gz.enc 4.6M, 1s (AES-256 암호화)
+복구 완료: 19s (복호화+WAL 재생+기동)
+복구본 출석 수: 9135
+복구본 마지막 출석 시각: 2026-12-03 13:49:08.229794+00
+전체 RTO(백업 시작→조회 가능): 20s
+
+복구본 조회 가능 23:13:57

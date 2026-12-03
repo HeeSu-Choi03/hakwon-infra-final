@@ -26,3 +26,7 @@ __pycache__/
 tfplan.json
 evidence-apply*.log
 evidence-destroy.log
+
+# 오프사이트 백업 사본(암호화돼 있어도 저장소에는 넣지 않는다)
+offsite/
+~$*

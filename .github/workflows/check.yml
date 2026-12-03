@@ -16,6 +16,8 @@ jobs:
           terraform validate
       - name: trivy config (정적 분석)
         run: docker run --rm -v "$PWD:/src" aquasec/trivy:latest config --exit-code 1 /src
+      - name: trivy vuln (앱 의존성, HIGH 이상이면 실패 — S5 재발 방지)
+        run: docker run --rm -v "$PWD:/src" aquasec/trivy:latest fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 /src/app
       - name: policy as code selftest (P1~P5가 위반 샘플을 잡는지)
         run: python3 policies/check_plan.py --selftest
       - name: gitleaks (커밋 이력 전체 시크릿 검사)

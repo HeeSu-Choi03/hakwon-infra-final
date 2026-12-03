@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./terraform/terraform.tfvars)",
+      "Read(./terraform/*.tfstate*)",
+      "Read(./offsite/**)",
+      "Bash(cat *tfvars*)",
+      "Bash(cat *tfstate*)",
+      "Bash(terraform show -json*)",
+      "Bash(terraform import*)",
+      "Bash(git push --force*)"
+    ],
+    "ask": [
+      "Bash(terraform destroy*)",
+      "Bash(terraform apply*)",
+      "Bash(git push*)"
+    ]
+  }
+}
