@@ -230,7 +230,7 @@
 
 ![그림 8. Grafana Security 대시보드 (시험 직후)](../evidence/screenshots/04-grafana-security.jpg)
 
-![그림 9. Prometheus 경보 규칙 (가용성 4 + 보안 5)](../evidence/screenshots/05-grafana-alert-rules.jpg)
+![그림 9. Prometheus 경보 규칙 (첫 구축 때 화면, 가용성 4 + 보안 5. 지금은 백업·SLO 경보를 더해 16개)](../evidence/screenshots/05-grafana-alert-rules.jpg)
 
 - 원복하자 불일치가 0으로 돌아왔다. 탐지 시간은 수집 주기(1분)에 경보 대기(`for`)를 더한 값이다. 더 빨라야 하면 수집 주기를 줄이면 된다.
 - 이 모니터링이 실제로 문제를 잡은 사례가 있다. 재구축 직후 대시보드가 "No data"였다. Windows에서 작업한 스크립트가 CRLF 줄바꿈으로 들어가 실행되지 않았기 때문이다(7장). `SecurityTelemetryMissing`이 노리는 "조용해진 감시"가 바로 이런 상황이다.
@@ -526,6 +526,10 @@
 | 수신기 정지 감지 | 감지 못 함 | `BackupReceiverDown` 133초 만에 page로 전달 (23:14:57 정지 → 23:17:08) |
 | 수신기 재시작 뒤 WAL 지연 | - | 0바이트 (슬롯이 정지 동안의 WAL을 붙잡아 둠) |
 | 설정 변경이 plan에 보이는가 | 아니오 ("변경 0") | 예 (해당 VM 교체) |
+
+![그림 10. 수신기를 멈추자 BackupReceiverDown이 FIRING (severity=page, 조치 문구 포함)](../evidence/screenshots/06-prometheus-alert-firing.jpg)
+
+![그림 11. Alertmanager가 같은 경보를 page 수신처로 보냄](../evidence/screenshots/07-alertmanager-page-route.jpg)
 
 근거: `evidence/dr-mon-apply.log`(1차), `dr-offsite.txt`(2차), `restore-test.txt`, `alert-rules.txt`(규칙 16개 상태, 수신기 정지 재현).
 

@@ -6,14 +6,14 @@
       "Read(./offsite/**)",
       "Bash(cat *tfvars*)",
       "Bash(cat *tfstate*)",
-      "Bash(terraform show -json*)",
       "Bash(terraform import*)",
       "Bash(git push --force*)"
     ],
     "ask": [
       "Bash(terraform destroy*)",
       "Bash(terraform apply*)",
-      "Bash(git push*)"
+      "Bash(git push*)",
+      "Bash(terraform show -json*)"
     ]
   }
 }
