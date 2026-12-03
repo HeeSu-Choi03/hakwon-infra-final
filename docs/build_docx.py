@@ -62,7 +62,7 @@ def table(doc, rows):
                 if i == 0:
                     r.bold = True
             if i == 0:
-                shade(c, "DCE6F1")
+                shade(c, "EDEDED")
     doc.add_paragraph()
 
 
@@ -76,7 +76,7 @@ def main():
     set_font(doc.styles["Normal"], 10.5)
     for lvl, size in ((0, 20), (1, 15), (2, 12.5)):
         name = "Title" if lvl == 0 else f"Heading {lvl}"
-        set_font(doc.styles[name], size, True, "1F3864")
+        set_font(doc.styles[name], size, True, "000000")
         doc.styles[name].paragraph_format.keep_with_next = True
 
     lines = SRC.read_text(encoding="utf-8").splitlines()
@@ -111,13 +111,19 @@ def main():
                 r.italic, r.font.size = True, Pt(9)
         elif s.startswith("#"):
             n = len(s) - len(s.lstrip("#"))
-            doc.add_heading(s.lstrip("# "), level=n - 1)
+            if n == 1:  # 제목: Title 스타일은 파란 밑줄이 붙어 일반 단락으로
+                r = doc.add_paragraph().add_run(s.lstrip("# "))
+                r.bold, r.font.size = True, Pt(20)
+            else:
+                h = doc.add_heading(s.lstrip("# "), level=n - 1)
+                for r in h.runs:
+                    r.font.color.rgb = RGBColor(0, 0, 0)
         elif s.startswith(">"):
             p = doc.add_paragraph()
             inline(p, s.lstrip("> "))
             for r in p.runs:
                 r.italic = True
-                r.font.color.rgb = RGBColor(0x59, 0x59, 0x59)
+                r.font.color.rgb = RGBColor(0, 0, 0)
         elif re.match(r"^\s*(- |\d+\. )", ln):
             indent = (len(ln) - len(ln.lstrip())) // 2
             numbered = bool(re.match(r"^\s*\d+\. ", ln))
