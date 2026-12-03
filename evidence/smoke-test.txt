@@ -1,7 +1,9 @@
-﻿PASS healthz 200
+PASS healthz 200
 PASS 토큰 없으면 401
-PASS A 토큰: 필터 없는 쿼리도 A 매장 행만 (RLS)
-PASS B 토큰: B 매장 행만, A와 다른 매장
-PASS A 주문 생성 201
-PASS A 주문이 B 재고를 바꾸지 않음
+PASS A 토큰: 필터 없는 쿼리도 A 학원 학생만 (RLS)
+PASS B 토큰: B 학원 학생만, A와 다른 학원
+PASS A 출석 기록 201
+PASS A 수납 기록 201
+PASS A 수납이 같은 번호의 B 학원 학생 미납액을 바꾸지 않음
+PASS 범위 밖 금액 거부 422
 PASS 잘못된 토큰 401

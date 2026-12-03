@@ -41,7 +41,7 @@ write_files:
             GF_USERS_ALLOW_SIGN_UP: "false"
           volumes:
             - ./datasource.yml:/etc/grafana/provisioning/datasources/ds.yml:ro
-            - ./dashboards.yml:/etc/grafana/provisioning/dashboards/gage.yml:ro
+            - ./dashboards.yml:/etc/grafana/provisioning/dashboards/hakwon.yml:ro
             - ./dashboards:/var/lib/grafana/dashboards:ro
   - path: /opt/mon/prometheus.yml
     content: |
@@ -73,7 +73,7 @@ write_files:
   - path: /opt/mon/rules.yml
     content: |
       groups:
-        - name: gage
+        - name: hakwon
           rules:
             - record: sli:availability:ratio_rate5m
               expr: avg(avg_over_time(probe_success[5m]))
@@ -89,18 +89,18 @@ write_files:
             - alert: NoPostgresPrimary
               expr: absent(pg_up == 1 and on(instance) pg_replication_is_replica == 0)
               for: 10s
-        # 보안 경보 (지표는 /usr/local/bin/gage-secmon)
+        # 보안 경보 (지표는 /usr/local/bin/hakwon-secmon)
         - name: security
           rules:
             - alert: SSHAuthFailures          # 무차별 대입 시도
-              expr: gage_sec_ssh_auth_failures_5m > 5
+              expr: hakwon_sec_ssh_auth_failures_5m > 5
             - alert: HttpAuthDeniedSpike      # 토큰 추측·스캔 (401/403 분당 60건 초과)
-              expr: sum(rate(gage_sec_http_auth_denied_total[2m])) * 60 > 60
+              expr: sum(rate(hakwon_sec_http_auth_denied_total[2m])) * 60 > 60
               for: 30s
             - alert: IntegrityViolation       # sshd_config, passwd, sudoers, authorized_keys, nginx 설정 변경
-              expr: gage_sec_integrity_mismatch > 0
+              expr: hakwon_sec_integrity_mismatch > 0
             - alert: SecurityTelemetryMissing # 수집 스크립트가 멈추면 위 경보가 조용해진다
-              expr: time() - node_textfile_mtime_seconds{file=~".*gage_sec.prom"} > 180
+              expr: time() - node_textfile_mtime_seconds{file=~".*hakwon_sec.prom"} > 180
             - alert: TLSCertExpiringSoon
               expr: probe_ssl_earliest_cert_expiry - time() < 30 * 86400
   - path: /opt/mon/datasource.yml
@@ -112,18 +112,18 @@ write_files:
     content: |
       apiVersion: 1
       providers:
-        - { name: gage, type: file, options: { path: /var/lib/grafana/dashboards } }
+        - { name: hakwon, type: file, options: { path: /var/lib/grafana/dashboards } }
   - path: /opt/mon/dashboards/security.json
     encoding: gz+b64
     content: ${sec_dash}
-  - path: /usr/local/bin/gage-secmon
+  - path: /usr/local/bin/hakwon-secmon
     permissions: "0755"
     encoding: gz+b64
     content: ${secmon_sh}
-  - path: /etc/cron.d/gage-secmon
+  - path: /etc/cron.d/hakwon-secmon
     content: |
-      * * * * * root /usr/local/bin/gage-secmon
-  - path: /etc/gage/backup.key
+      * * * * * root /usr/local/bin/hakwon-secmon
+  - path: /etc/hakwon/backup.key
     permissions: "0600"
     content: "${backup_pw}"
   - path: /root/.pgpass
@@ -139,13 +139,13 @@ write_files:
       [Service]
       Environment=PGSSLMODE=require
       Environment=PGPASSFILE=/root/.pgpass
-      ExecStart=/usr/local/bin/gage-receivewal
+      ExecStart=/usr/local/bin/hakwon-receivewal
       Restart=always
       RestartSec=5
       [Install]
       WantedBy=multi-user.target
   # DB 클러스터를 새로 만들면 timeline이 겹친다(2026-11-24 실측). 클러스터 ID별 폴더에 받는다.
-  - path: /usr/local/bin/gage-receivewal
+  - path: /usr/local/bin/hakwon-receivewal
     permissions: "0755"
     content: |
       #!/bin/sh
@@ -154,23 +154,23 @@ write_files:
       mkdir -p "/backup/wal/$id"
       exec /usr/bin/pg_receivewal -h ${db_vip} -U replicator -D "/backup/wal/$id" --no-loop --synchronous
   # 베이스 백업: 압축 후 AES-256 암호화 저장, 7일 보관
-  - path: /usr/local/bin/gage-basebackup
+  - path: /usr/local/bin/hakwon-basebackup
     permissions: "0755"
     content: |
       #!/bin/sh
       set -eu
       f=/backup/base/base-$(date +%Y%m%d-%H%M%S).tar.gz.enc
       PGSSLMODE=require PGPASSFILE=/root/.pgpass pg_basebackup -h ${db_vip} -U replicator -D - -Ft -X none -z \
-        | openssl enc -aes-256-cbc -pbkdf2 -salt -pass file:/etc/gage/backup.key -out "$f"
+        | openssl enc -aes-256-cbc -pbkdf2 -salt -pass file:/etc/hakwon/backup.key -out "$f"
       find /backup/base -name '*.enc' -mtime +7 -delete
       echo "$f"
-  - path: /etc/cron.d/gage-backup
+  - path: /etc/cron.d/hakwon-backup
     content: |
-      0 3 * * * root /usr/local/bin/gage-basebackup >> /var/log/gage-backup.log 2>&1
+      0 3 * * * root /usr/local/bin/hakwon-basebackup >> /var/log/hakwon-backup.log 2>&1
 runcmd:
   - mkdir -p /backup/wal /backup/base
   - chmod 700 /backup
-  - mkdir -p /var/lib/gage && sha256sum /etc/ssh/sshd_config /etc/passwd /etc/sudoers /home/ubuntu/.ssh/authorized_keys > /var/lib/gage/integrity.sha256
+  - mkdir -p /var/lib/hakwon && sha256sum /etc/ssh/sshd_config /etc/passwd /etc/sudoers /home/ubuntu/.ssh/authorized_keys > /var/lib/hakwon/integrity.sha256
   - cd /opt/mon && docker compose up -d
   - systemctl daemon-reload
   - systemctl enable --now pg-receivewal

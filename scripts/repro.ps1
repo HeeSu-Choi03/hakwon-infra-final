@@ -1,5 +1,6 @@
-# 재현성 시험: destroy → apply → 다시 plan(변경 0이어야 함). 시간은 evidence/repro.txt에 기록.
+﻿# 재현성 시험: destroy → apply → 다시 plan(변경 0이어야 함). 시간은 evidence/repro.txt에 기록.
 $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
+Set-Location (Split-Path $PSScriptRoot)
 Push-Location terraform
 $out = @()
 $t = Measure-Command { terraform destroy -no-color -auto-approve *> ..\evidence-destroy.log }

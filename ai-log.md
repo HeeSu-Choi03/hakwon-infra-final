@@ -10,6 +10,7 @@
 | 2026-11-24 | 강의자료·과제 안내서 분석, 아키텍처 초안 | 안내서 평가 기준표와 대조 | 채택 |
 | 2026-11-24 | 저장소 뼈대, Terraform provider/data, 환경 확인 스크립트 | fmt·validate, 스크립트 실행 결과, `--selftest` | 채택 |
 | 2026-11-24 | VPC·ACL·LB·VM Terraform, cloud-init, 앱(RLS) | plan 검토(27개 생성, 기존 자원 변경 0), 정책 검사, 실제 접속 | 수정 후 채택 (아래 틀린 사례) |
+| 2026-12-03 | 주제 변경(소상공인 주문·재고 → 학원 출결·수납). 같은 인프라 구조에서 앱·스키마·스크립트·리포트를 바꿈 | 이전 결과는 git 태그 `v1-gage`로 보존. destroy → apply 재현성 시험, 스모크·부하·장애·보안 시험 재측정 | 채택 |
 
 ## AI가 틀린 사례 (2건 이상)
 
@@ -28,3 +29,8 @@
 | 2026-11-24 | egress 허용 규칙만 두면 나머지는 막힌다고 가정, 1.1.1.1의 4444/22/6667 "차단"을 근거로 판단 | ACL egress 기본 동작이 허용이었음. 그 포트들은 상대가 안 열었을 뿐. Cloudflare가 실제로 여는 2052/8880/8080 등은 모두 통과 | 같은 목적지에 대해 내 PC와 VM 결과 비교, HTTP 응답 헤더 확인 | 별도 `deny_egress` 규칙(허용 뒤 번호) 추가, 정책 P5로 강제 |
 | 2026-11-24 | `.gitignore`에 `*.tfplan`만 두고 plan 파일을 `tf.plan`, plan JSON을 `evidence/`에 저장 | 두 파일 모두 저장소에 들어갈 수 있었음. plan·show -json에는 sensitive 값이 평문 | S4 시험 중 `git add -A` 후 스테이징 목록 확인 | `*.plan`, `tfplan.json`, `evidence-apply*.log` 제외 (커밋 전 발견, 유출 없음) |
 | 2026-11-24 | postgres exporter를 패키지 설치만 하고 접속 정보 미설정, 경보식 `sum(pg_up) < 1` | `pg_up` 항상 0 → `NoPostgresPrimary`가 정상 상태에서도 계속 firing. 식도 "primary 없음"이 아니라 "DB 둘 다 다운"을 뜻함 | Prometheus `/api/v1/alerts`, exporter 로그 "empty dsn" | 소켓 peer 인증 DSN 추가, `absent(pg_up==1 and pg_replication_is_replica==0)`로 수정 |
+| 2026-12-03 | 같은 MTU 대책(bootcmd)이 있으니 다시 만들어도 프로비저닝이 된다고 판단 | MTU를 낮추는 bootcmd는 seed가 들어간 **뒤**에 실행된다. 맨 처음엔 bastion(mon)도 MTU 1500이라 같은 이유로 SSH 키 교환이 멈춤 | Terraform `remote command exited without exit status`, bastion에서 배너는 수신 | `terraform_data.bastion_mtu`로 프로비저닝 전에 mon MTU를 먼저 낮춤 |
+| 2026-12-03 | Windows에서 작업한 스크립트를 그대로 cloud-config에 넣음 | git 체크아웃 과정에서 파일이 CRLF로 바뀌어 `hakwon-secmon`의 `#!/bin/sh` 실행 실패 → 보안 지표 "No data" | Grafana 대시보드가 비어 있음 → VM에서 직접 실행 시 "No such file or directory", `file` 명령으로 CRLF 확인 | `.gitattributes`에 `eol=lf` 고정, 파일 37개 변환 후 전체 재생성 |
+| 2026-12-03 | DB cloud-config에서 primary를 "0번 DB"로 고정 | 장애 뒤 런북 5단계(옛 primary를 `-replace`)를 하면 새 db01이 빈 primary로 시작해 primary가 둘이 되는 구조 | DB 장애 시험 후 교체 plan을 실행하기 전에 템플릿의 `role` 조건을 읽고 발견 | 변수 `db_primary` 추가, 새 primary에 복제 슬롯 생성 후 교체 → `pg_stat_replication`에 streaming 확인 |
+| 2026-12-03 | 롤링 교체 스크립트의 준비 확인을 `ssh … "curl; sleep 5"` 90회 반복으로 작성 | 새 VM에 접속이 바로 실패하면 sleep이 실행되지 않아 90회가 4분 만에 끝남 → 앞 서버가 준비되기 전에 다음 서버를 지워 504 연속, 가용성 97.28% | 프로브 로그에서 실패가 web[2] 삭제 직후에 몰린 것과 rolling.log에 "준비됨" 줄이 없는 것을 대조 | 실패 시에도 5초 대기, 끝까지 준비 안 되면 중단(exit 1) |
+| 2026-12-03 | 롤링 교체를 `-replace`만으로 설계 (LB 헬스체크가 없다는 것을 알면서 drain 생략) | 지워지는 VM과 부팅 중인 새 VM에 LB가 계속 요청 → 가용성 98.99%, 목표 99% 미달 | 프로브 로그의 실패 시각과 rolling.log의 교체 시각 대조 | `lb_drain.py`로 먼저 LB에서 빼고, 새 VM은 `-target`으로 LB 밖에서 만든 뒤 준비되면 전체 apply로 복귀 → 100% |

@@ -6,7 +6,7 @@ locals {
   seed_cmd = [
     "sudo mkdir -p /var/lib/cloud/seed/nocloud",
     "sudo mv /tmp/user-data /var/lib/cloud/seed/nocloud/user-data",
-    "echo 'datasource_list: [NoCloud, None]' | sudo tee /etc/cloud/cloud.cfg.d/99-gage.cfg",
+    "echo 'datasource_list: [NoCloud, None]' | sudo tee /etc/cloud/cloud.cfg.d/99-hakwon.cfg",
     "sudo cloud-init clean --logs",
     "sudo systemd-run --on-active=3 /usr/bin/systemctl reboot",
   ]
@@ -15,6 +15,23 @@ locals {
     { for i, v in local.ud_web : "web${i}" => { ip = local.ip.web[i], ud = v, id = cloudstack_instance.web[i].id } },
     { for i, v in local.ud_db : "db${i}" => { ip = local.ip.db[i], ud = v, id = cloudstack_instance.db[i].id } },
   )
+}
+
+# seed 전 mon은 MTU 1500이라 tier 간 SSH 키 교환 패킷이 VR에서 버려진다(2026-12-03 실측). 먼저 낮춘다.
+resource "terraform_data" "bastion_mtu" {
+  triggers_replace = [cloudstack_instance.mon.id]
+  connection {
+    type        = "ssh"
+    user        = "ubuntu"
+    private_key = local.ssh_key
+    host        = local.bastion
+    port        = 2222
+    timeout     = "10m"
+  }
+  provisioner "remote-exec" {
+    inline = ["for i in $(ls /sys/class/net | grep ^e); do sudo ip link set $i mtu 1400; done"]
+  }
+  depends_on = [cloudstack_port_forward.mgmt]
 }
 
 resource "terraform_data" "provision" {
@@ -43,7 +60,7 @@ resource "terraform_data" "provision" {
       local.seed_cmd
     )
   }
-  depends_on = [cloudstack_port_forward.mgmt, cloudstack_network_acl_rule.tier]
+  depends_on = [terraform_data.bastion_mtu, cloudstack_network_acl_rule.tier]
 }
 
 resource "terraform_data" "provision_mon" {

@@ -28,14 +28,14 @@ def main():
     print(f"[1] SSH 무차별 대입 10회 → SSHAuthFailures 경보 {wait_alert('SSHAuthFailures', t0)}초")
 
     t0 = time.time()
-    codes = [req("/products", f"guess-{i}")[0] for i in range(300)]
+    codes = [req("/students", f"guess-{i}")[0] for i in range(300)]
     print(f"[2] 잘못된 토큰 300회 (401 {codes.count(401)}건) → HttpAuthDeniedSpike 경보 {wait_alert('HttpAuthDeniedSpike', t0)}초")
 
     t0 = time.time()
     mon("sudo cp /etc/ssh/sshd_config /tmp/sshd_config.bak && echo '# tamper-test' | sudo tee -a /etc/ssh/sshd_config >/dev/null")
     print(f"[3] sshd_config 변조 → IntegrityViolation 경보 {wait_alert('IntegrityViolation', t0)}초")
-    mon("sudo cp /tmp/sshd_config.bak /etc/ssh/sshd_config && sudo /usr/local/bin/gage-secmon")
-    print("    원복 후 불일치:", mon("cat /var/lib/prometheus/node-exporter/gage_sec.prom | grep integrity").strip())
+    mon("sudo cp /tmp/sshd_config.bak /etc/ssh/sshd_config && sudo /usr/local/bin/hakwon-secmon")
+    print("    원복 후 불일치:", mon("cat /var/lib/prometheus/node-exporter/hakwon_sec.prom | grep integrity").strip())
 
 
 if __name__ == "__main__":

@@ -21,10 +21,10 @@ write_files:
   - path: /etc/default/prometheus-postgres-exporter
     content: |
       DATA_SOURCE_NAME="host=/var/run/postgresql user=prometheus dbname=postgres sslmode=disable"
-  - path: /opt/gage/schema.sql
+  - path: /opt/hakwon/schema.sql
     encoding: gz+b64
     content: ${schema_sql}
-  - path: /etc/postgresql/16/main/conf.d/gage.conf
+  - path: /etc/postgresql/16/main/conf.d/hakwon.conf
     content: |
       listen_addresses = '*'
       ssl = on
@@ -37,9 +37,9 @@ write_files:
       log_connections = on
       log_disconnections = on
       log_line_prefix = '%m [%p] %u@%d %h '
-  - path: /opt/gage/pg_hba.extra
+  - path: /opt/hakwon/pg_hba.extra
     content: |
-      hostssl gage        gage_app   ${web_cidr} scram-sha-256
+      hostssl hakwon        hakwon_app   ${web_cidr} scram-sha-256
       hostssl replication replicator ${data_cidr} scram-sha-256
       hostssl replication replicator ${mgmt_cidr} scram-sha-256
   - path: /usr/local/bin/pg_is_primary
@@ -74,14 +74,14 @@ write_files:
       }
 runcmd:
   - sed -i "s/IFACE/$(ip -o -4 route show to default | awk '{print $5}')/" /etc/keepalived/keepalived.conf
-  - cat /opt/gage/pg_hba.extra >> /etc/postgresql/16/main/pg_hba.conf
+  - cat /opt/hakwon/pg_hba.extra >> /etc/postgresql/16/main/pg_hba.conf
   - sed -i -e 's/^bind .*/bind 0.0.0.0/' -e 's/^# *requirepass .*/requirepass ${redis_pw}/' /etc/redis/redis.conf
   - systemctl restart redis-server
 %{ if role == "primary" ~}
   - systemctl restart postgresql
-  - runuser -u postgres -- psql -v ON_ERROR_STOP=1 -c "CREATE ROLE gage_owner NOLOGIN" -c "CREATE ROLE gage_app LOGIN PASSWORD '${db_app_pw}'" -c "CREATE ROLE replicator LOGIN REPLICATION PASSWORD '${db_repl_pw}'" -c "CREATE DATABASE gage OWNER gage_owner"
-  - runuser -u postgres -- psql -v ON_ERROR_STOP=1 -d gage -c "GRANT gage_owner TO postgres" -c "ALTER SCHEMA public OWNER TO gage_owner" -c "SET ROLE gage_owner" -f /opt/gage/schema.sql
-  - runuser -u postgres -- psql -d gage -c "CREATE ROLE prometheus LOGIN" -c "GRANT pg_monitor TO prometheus" -c "INSERT INTO tenants (name, token_hash) VALUES ('A매장', '${tenant_a_sha}'), ('B매장', '${tenant_b_sha}')" -c "INSERT INTO products SELECT t, 'SKU' || lpad(i::text, 3, '0'), '상품' || i, 100000 FROM generate_series(1,2) t, generate_series(1,50) i"
+  - runuser -u postgres -- psql -v ON_ERROR_STOP=1 -c "CREATE ROLE hakwon_owner NOLOGIN" -c "CREATE ROLE hakwon_app LOGIN PASSWORD '${db_app_pw}'" -c "CREATE ROLE replicator LOGIN REPLICATION PASSWORD '${db_repl_pw}'" -c "CREATE DATABASE hakwon OWNER hakwon_owner"
+  - runuser -u postgres -- psql -v ON_ERROR_STOP=1 -d hakwon -c "GRANT hakwon_owner TO postgres" -c "ALTER SCHEMA public OWNER TO hakwon_owner" -c "SET ROLE hakwon_owner" -f /opt/hakwon/schema.sql
+  - runuser -u postgres -- psql -d hakwon -c "CREATE ROLE prometheus LOGIN" -c "GRANT pg_monitor TO prometheus" -c "INSERT INTO tenants (name, token_hash) VALUES ('A학원', '${tenant_a_sha}'), ('B학원', '${tenant_b_sha}')" -c "INSERT INTO students SELECT t, i, '학생' || t || '-' || i, '반' || (i % 5 + 1), 1000000000 FROM generate_series(1,2) t, generate_series(1,50) i"
   - runuser -u postgres -- psql -c "SELECT pg_create_physical_replication_slot('replica')"
 %{ else ~}
   - systemctl stop postgresql

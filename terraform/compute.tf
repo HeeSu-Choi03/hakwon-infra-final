@@ -81,10 +81,10 @@ locals {
   }))]
   ud_db = [for i in range(2) : templatefile("${path.module}/templates/db.yaml.tftpl", merge(local.common, {
     hostname     = format("db%02d", i + 1)
-    role         = i == 0 ? "primary" : "replica"
+    role         = i == var.db_primary ? "primary" : "replica"
     self_ip      = local.ip.db[i]
     peer_ip      = local.ip.db[1 - i]
-    primary_ip   = local.ip.db[0]
+    primary_ip   = local.ip.db[var.db_primary]
     db_app_pw    = local.pw.db_app
     db_repl_pw   = local.pw.db_repl
     redis_pw     = local.pw.redis

@@ -66,7 +66,7 @@ def architecture():
     arrow(ax, (2.8, 4.1), (3.05, 4.1), color="#2F855A")
     arrow(ax, (5.25, 4.1), (5.5, 4.1), color="#2F855A")
     ax.text(4.1, 3.2, "앱 장애 시 옆 서버 8443으로 우회 (ring)", ha="center", fontsize=8, color="#2F855A")
-    box(ax, 0.6, 0.6, 7.0, 2.2, "node_exporter · gage-secmon(보안 지표)\nHSTS · server_tokens off · 요청 16KB 제한",
+    box(ax, 0.6, 0.6, 7.0, 2.2, "node_exporter · hakwon-secmon(보안 지표)\nHSTS · server_tokens off · 요청 16KB 제한",
         "#FFFFFF", ec="#2F855A", fs=8.5)
     arrow(ax, (5.0, 7.25), (6.6, 5.8))
 
@@ -92,7 +92,7 @@ def architecture():
 def flows():
     fig, ax = canvas(11, 4.6)
     ax.text(0.2, 7.1, "① 요청 흐름", fontsize=11, weight="bold")
-    steps = ["사용자\n(VPN)", "VR LB\n:443", "Nginx\nTLS 종단", "FastAPI\n토큰→매장", "Redis\n캐시", "VIP →\nPrimary DB\nRLS"]
+    steps = ["사용자\n(VPN)", "VR LB\n:443", "Nginx\nTLS 종단", "FastAPI\n토큰→학원", "Redis\n캐시", "VIP →\nPrimary DB\nRLS"]
     for i, s in enumerate(steps):
         box(ax, 0.2 + i * 2.95, 5.0, 2.3, 1.6, s, [C["ext"], C["vr"], C["web"], C["web"], C["data"], C["data"]][i], fs=9)
         if i:
@@ -116,7 +116,7 @@ def secmon():
     for t, y in srcs:
         box(ax, 0.2, y, 3.4, 1.5, t, C["web"], fs=8.5)
         arrow(ax, (3.6, y + 0.75), (4.6, 3.95))
-    box(ax, 4.6, 3.1, 2.9, 1.7, "gage-secmon\n(cron 1분)\n→ textfile *.prom", "#FFFFFF", fs=9, bold=True)
+    box(ax, 4.6, 3.1, 2.9, 1.7, "hakwon-secmon\n(cron 1분)\n→ textfile *.prom", "#FFFFFF", fs=9, bold=True)
     box(ax, 4.6, 0.6, 2.9, 1.6, "blackbox 프로브\nTLS 인증서 만료일", "#FFFFFF", fs=9)
     box(ax, 8.4, 3.1, 2.6, 1.7, "node_exporter\n:9100", "#FFFFFF", fs=9)
     arrow(ax, (7.5, 3.95), (8.4, 3.95))

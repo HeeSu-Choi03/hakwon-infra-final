@@ -19,7 +19,7 @@ variable "secret_key" {
 variable "name_prefix" {
   description = "자원 이름 접두사"
   type        = string
-  default     = "gage"
+  default     = "hakwon"
 }
 
 variable "vpn_cidr" {
@@ -60,4 +60,14 @@ variable "web_count" {
   description = "웹 서버 대수"
   type        = number
   default     = 3 # 2026-11-24 부하 시험: 2대에서 웹 CPU 포화(400 RPS p95 1.2s) → 3대
+}
+
+variable "db_primary" {
+  description = "현재 primary DB 번호(0/1). 승격 후 옛 primary를 -replace하면 이 값 기준으로 replica로 붙는다 (런북 5단계)"
+  type        = number
+  default     = 0
+  validation {
+    condition     = contains([0, 1], var.db_primary)
+    error_message = "db_primary는 0 또는 1."
+  }
 }

@@ -1,4 +1,4 @@
-"""부하 시험: 목표 RPS로 60초 동안 조회 80% / 주문 20%. 사용: python scripts/load.py [rps] [초] [라벨]
+"""부하 시험: 목표 RPS로 60초 동안 학생 목록 조회 70% / 등원 체크 25% / 수납 5% (등원 피크 패턴). 사용: python scripts/load.py [rps] [초] [라벨]
 결과(p50/p95/p99, 오류율, 실제 RPS)는 evidence/load-<라벨>.txt.
 """
 import random, statistics, sys, threading, time
@@ -10,17 +10,20 @@ rps = int(sys.argv[1]) if len(sys.argv) > 1 else 50
 dur = int(sys.argv[2]) if len(sys.argv) > 2 else 60
 label = sys.argv[3] if len(sys.argv) > 3 else f"{rps}rps"
 toks = [smoke.tok["a"], smoke.tok["b"]]
-skus = {t: [p["sku"] for p in smoke.req("/products", t)[1]["items"]] for t in toks}
+ids = {t: [p["id"] for p in smoke.req("/students", t)[1]["items"]] for t in toks}
 lat, codes, lock = [], {}, threading.Lock()
 
 
 def one():
     t = random.choice(toks)
     s0 = time.perf_counter()
-    if random.random() < 0.8:
-        s, _ = smoke.req("/products", t)
+    r = random.random()
+    if r < 0.7:
+        s, _ = smoke.req("/students", t)
+    elif r < 0.95:
+        s, _ = smoke.req("/attendance", t, {"student_id": random.choice(ids[t]), "kind": "in"})
     else:
-        s, _ = smoke.req("/orders", t, {"sku": random.choice(skus[t]), "qty": 1})
+        s, _ = smoke.req("/payments", t, {"student_id": random.choice(ids[t]), "amount": 1000})
     ms = (time.perf_counter() - s0) * 1000
     with lock:
         lat.append(ms)

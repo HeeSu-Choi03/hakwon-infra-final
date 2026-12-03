@@ -1,4 +1,4 @@
-"""가게장부 Policy as Code: terraform plan JSON을 규칙으로 검사한다 (표준 라이브러리만 사용).
+"""학원장부 Policy as Code: terraform plan JSON을 규칙으로 검사한다 (표준 라이브러리만 사용).
 
 범용 스캐너(Trivy, Checkov)에는 CloudStack 리소스 규칙이 없어 직접 작성했다.
   terraform show -json tf.plan > plan.json
