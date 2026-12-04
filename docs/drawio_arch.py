@@ -65,7 +65,8 @@ def edge(a, b, label="", color="#555555", dashed=False, width=1.5, ex=None, en=N
 def vm(x, y, w, h, title, icons, note=""):
     g = box(x, y, w, h, title, "rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#9AA0A6;"
             "verticalAlign=top;fontStyle=1;fontSize=12;spacingTop=2;")
-    ix = x + 10
+    gap = 62 if len(icons) > 2 else 100
+    ix = x + (w - gap * (len(icons) - 1) - 30) / 2  # 아이콘을 상자 가운데로
     for name, lab in icons:
         icon(name, ix, y + 26, 30, lab)
         ix += 62

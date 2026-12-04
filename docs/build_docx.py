@@ -109,7 +109,16 @@ def toc(doc):
             e.set(qn("xml:space"), "preserve")
             e.text = text
         run._r.append(e)
-    run.add_break(WD_BREAK.PAGE)
+
+
+def as_jpeg(f):
+    """PDF 변환 때 Word가 PNG만 200ppi로 줄인다. JPEG는 그대로 넣으므로 고품질 JPEG로 바꿔 넣는다."""
+    if f.suffix.lower() != ".png":
+        return str(f)
+    from PIL import Image
+    out = Path(tempfile.mkdtemp()) / (f.stem + ".jpg")
+    Image.open(f).convert("RGB").save(out, quality=95, subsampling=0)
+    return str(out)
 
 
 def to_pdf(docx, pdf):
@@ -125,11 +134,11 @@ def to_pdf(docx, pdf):
         for sid in (-20, -21):  # wdStyleTOC1, wdStyleTOC2: 목차가 한 쪽에 들어가게
             pf = d.Styles(sid).ParagraphFormat
             pf.SpaceBefore, pf.SpaceAfter, pf.LineSpacingRule = 0, 0, 0
-            d.Styles(sid).Font.Size = 10
+            d.Styles(sid).Font.Size = 9
         for t in d.TablesOfContents:
             t.Update()
         d.Save()
-        d.SaveAs2(str(out), 17)
+        d.ExportAsFixedFormat(str(out), 17, False, 0)  # 0 = 인쇄 품질(그림을 덜 압축)
         n = d.ComputeStatistics(2)
         d.Close(0)
     finally:
@@ -182,7 +191,7 @@ def main():
         m = re.match(r"!\[([^\]]*)\]\(([^)]+)\)", s)
         if m:
             # 캡처는 글자가 읽히는 선에서 줄이고, 직접 그린 구성도는 전체 폭
-            doc.add_picture(str(SRC.parent / m.group(2)), width=Cm(12 if "screenshots" in m.group(2) else 17 if "architecture" in m.group(2) else 14))
+            doc.add_picture(as_jpeg(SRC.parent / m.group(2)), width=Cm(15 if "screenshots" in m.group(2) else 17 if "architecture" in m.group(2) else 14))
             doc.paragraphs[-1].alignment = 1
             if m.group(1):
                 cap = doc.add_paragraph()
@@ -196,6 +205,8 @@ def main():
                 r.bold, r.font.size = True, Pt(20)
             else:
                 h = doc.add_heading(s.lstrip("# "), level=n - 1)
+                if n == 2:
+                    h.paragraph_format.page_break_before = True  # 장이 바뀌면 새 쪽에서
                 for r in h.runs:
                     r.font.color.rgb = RGBColor(0, 0, 0)
         elif s.startswith(">"):
@@ -218,6 +229,7 @@ def main():
         elif s:
             inline(doc.add_paragraph(), s)
         i += 1
+    doc.settings.element.append(OxmlElement("w:doNotAutoCompressPictures"))  # Word가 그림을 220ppi로 줄이지 않게
     if "--submit" in sys.argv:
         out = SRC.parent.parent / "submit"
         out.mkdir(exist_ok=True)

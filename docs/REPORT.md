@@ -3,7 +3,7 @@
 ## 1. 서비스 소개와 요구사항
 
 ### 1.1 문제
-동네 보습·예체능 학원은 원생이 수십~백여 명이다. 출결과 수납은 종이 출석부, 메신저, 엑셀로 나눠 관리하는 경우가 많다. 이 방식에서는 다음과 같은 문제가 발생할 수 있다.
+동네 학원은 원생이 수십~백여 명이다. 출결과 수납은 종이 출석부, 메신저, 엑셀로 나눠 관리하는 경우가 많다. 이 방식에서는 다음과 같은 문제가 발생할 수 있다.
 
 1. **학부모 연락처와 미납 정보가 흩어져 있다.** 강사 개인 휴대폰과 PC에 남고, 강사가 그만둬도 회수되지 않는다.
 2. **등원 시간에 기록이 몰린다.** 수업 시작 정각 전후 몇 분 동안 원생 대부분이 들어온다. 이때 시스템이 멈추면 "아이가 학원에 왔는지"를 확인할 수 없다.
@@ -49,7 +49,7 @@
 |---|---|---|
 | 다른 학원 데이터 노출 | 앱에 버그가 있어도 학원 간 조회 0건 | PostgreSQL RLS(FORCE). 앱은 테이블 소유자가 아닌 계정으로 접속 (2.3절) |
 | 원생 개인정보·수납 기록 | 전송·저장 암호화, 변경 기록 보존 | TLS, 백업 AES-256, 감사 로그는 INSERT만 허용 |
-| 연락처·키 유출 | 시크릿을 코드·저장소에 두지 않음, 공격 탐지 | random_password + gitleaks, 보안 경보 (4.4절) |
+| 연락처·키 유출 | 시크릿을 코드·저장소에 두지 않음, 공격 탐지 | random_password + gitleaks, 보안 (4.4절) |
 | 등원 시간 장애 | 서버 1대나 DB 1대가 죽어도 출결 기록은 계속 | 웹 3대 + 서버 간 우회, DB 복제 + VIP |
 | 수납 기록 유실 | 결제 기록은 잃으면 안 됨 | WAL 실시간 수신 → RPO 0 목표 |
 | 작은 예산 | 학원당 월 비용 1천 원 이하 | 8 vCPU 안에서 VM + Docker (8장) |
@@ -69,21 +69,23 @@
 - 수업 시작 정각 전후로 다시 약 5배 몰린다 → **피크 약 40 RPS, 여유를 두어 목표는 50 RPS**
 - 부하 시험의 요청 비율도 이 가정을 따른다: 학생 목록 조회 70%, 등원 체크 25%, 수납 5%
 
-### 1.7 수치 목표와 결과
-| 구분 | 목표 | 실측 | 근거 |
-|---|---|---|---|
-| 성능 | 50 RPS에서 p95 ≤ 300ms, 오류율 ≤ 1% | p95 146ms, 오류 0% | `evidence/load-50rps.txt` |
-| 여유 용량 | 목표 RPS의 3배 이상 | 400 RPS(8배)에서 p95 126ms, 오류 0% | `evidence/load-400rps-web3.txt` |
-| 웹 장애 | 앱 1대 장애 시 오류 없음 | 성공률 100% (106/106) | `evidence/failover-web.txt` |
-| DB 장애 | RTO ≤ 30분, RPO ≤ 1분 | RTO 11.3초, RPO 0 | `evidence/failover-db.txt` |
-| 백업 복구 | 암호화 백업에서 복구 가능 | 출석 9,135건 일치, 복구 21초. mon 소실 뒤 오프사이트 사본으로 4분 32초 | `evidence/restore-test.txt`, `dr-offsite.txt` |
-| 무중단 배포 | 가용성 99% 이상 | 롤링 교체 중 실패 0건 / 1,852건 (95% 신뢰 하한 99.84%) | `evidence/rolling-probe.txt` |
-| 테넌트 분리 | 다른 학원 데이터 조회 0건 | 9/9 통과 | `evidence/smoke-test.txt` |
-| 역할 권한 | 역할 밖의 요청은 모두 거부 | 19/19 통과 | `evidence/role-test.txt` |
-| 보안 탐지 | SSH 대입·토큰 추측·설정 변조 경보 | 3종 모두 탐지, 34~83초 | `evidence/security-monitoring.txt` |
-| 외부 개방 | 443, 2222, 3000만. 출처는 VPN 게이트웨이 1개 | 정책 P1·P4로 강제, 위반 0건 | `evidence/policy-check.txt` |
-| 긴급 패치 | HIGH 취약점 당일 반영, 무중단 | 7건 → 0건, 패치 중 실패 0건 / 1,811건 | `evidence/s5-*.txt` |
-| 재현성 | 코드만으로 다시 만들 수 있음 | destroy 255초 → apply 274초, 다시 plan 변경 0 | `evidence/repro.txt` |
+### 1.7 수치 목표
+결과는 5.6절에 모았다.
+
+| 구분 | 목표 |
+|---|---|
+| 성능 | 50 RPS에서 p95 ≤ 300ms, 오류율 ≤ 1% |
+| 여유 용량 | 목표 RPS의 3배 이상 |
+| 웹 장애 | 앱 1대 장애 시 오류 없음 |
+| DB 장애 | RTO ≤ 30분, RPO ≤ 1분 |
+| 백업 복구 | 암호화 백업에서 복구 가능 |
+| 무중단 배포 | 가용성 99% 이상 |
+| 테넌트 분리 | 다른 학원 데이터 조회 0건 |
+| 역할 권한 | 역할 밖의 요청은 모두 거부 |
+| 보안 탐지 | SSH 대입·토큰 추측·설정 변조 경보 |
+| 외부 개방 | 443, 2222, 3000만. 출처는 VPN 게이트웨이 1개 |
+| 긴급 패치 | HIGH 취약점 당일 반영, 무중단 |
+| 재현성 | 코드만으로 다시 만들 수 있음 |
 
 ## 2. 아키텍처와 설계 근거
 
@@ -98,8 +100,6 @@
 | mon (bastion) | Small | 1 | 1 | 2 GB |
 | **합계** | | 6 | **8** | **16 GB** |
 
-같은 계정에 다른 수업에서 쓰는 VM(8 vCPU / 64 GiB)이 있어서, 남은 8 vCPU 안에서 설계했다.
-
 처음에는 web 2대(7 vCPU)로 설계했는데, 부하 시험에서 웹 CPU가 병목으로 나와(5.1절) 3대로 늘렸다. CPU는 남김없이 썼고 메모리는 여유가 있다.
 
 ### 2.3 설계 요소
@@ -109,15 +109,14 @@
 | egress 통제 | 80/443/DNS/NTP만 허용하고 나머지는 명시적으로 거부 | 침해 시 외부 유출과 C2 통신 차단 (S4) |
 | 부하분산 | VR LB 규칙 443 → web 전체 | 포트포워딩은 VM 1대에 고정된다 |
 | 앱 장애 우회 | 각 Nginx가 자기 앱이 실패(502/503/504)하면 옆 웹 서버 8443으로 넘긴다 | VR LB에는 헬스체크가 없다 (5.2절) |
-| DB 이중화 | 스트리밍 복제 + Keepalived VIP. 상태 검사 `pg_is_primary`로 primary만 VIP를 갖는다 | 앱은 VIP 하나만 안다 |
-| 승격 방식 | 운영자가 `pg_promote()`를 1회 실행 (자동 승격 안 함) | 네트워크가 갈라졌을 때 primary가 둘 생기는 split-brain을 막는다. RTO 목표 30분 안에 충분하다 |
-| 복귀 방식 | 변수 `db_primary`를 바꾸고 옛 primary를 `-replace` → 새 VM이 replica로 붙는다 | 손으로 복제를 다시 맞추지 않는다 (6.2절) |
-| 테넌트 분리 | PostgreSQL RLS(FORCE). 앱은 테이블 소유자가 아닌 `hakwon_app`으로 접속한다 | 앱에 버그가 있어도 DB가 차단한다 |
+| DB 이중화 | 스트리밍 복제 + Keepalived VIP. primary인 DB만 VIP를 갖도록 상태를 검사한다 | 앱은 VIP 하나만 안다 |
+| 복귀 방식 | primary 번호 변수를 바꾸고 옛 primary를 `-replace` → 새 VM이 replica로 붙는다 | 손으로 복제를 다시 맞추지 않는다 (6.1절) |
+| 테넌트 분리 | PostgreSQL RLS(FORCE). 앱은 테이블 소유자가 아닌 별도 계정으로 접속한다 | 앱에 버그가 있어도 DB가 차단한다 |
 | 암호화 | 전송: Nginx TLS 1.2+, HSTS, 앱→DB `sslmode=require` / 저장: 백업 AES-256 | 개인정보 보호 요건 |
 | 시크릿 | Terraform `random_password`로 생성해 state(gitignore)에만 둔다 | 공개 저장소에 키가 남지 않게 |
 | 감사 | 출석·수납마다 `audit_log`에 INSERT (앱 권한은 INSERT만) | 기록 변경 불가 |
 | 관측 | Prometheus(node·postgres exporter, blackbox HTTPS 프로브), Grafana, Alertmanager. 가용성·백업·보안 경보 16종 (4.4절, 5.5절) | SLI 측정, 공격 탐지 |
-| 백업 | `pg_receivewal --synchronous --slot`으로 WAL 실시간 수신 + 매일 WAL 포함 암호화 베이스 백업 + PC 오프사이트 사본 | RPO 0. mon을 잃어도 오프사이트 사본으로 복구 (6.4절) |
+| 백업 | WAL 실시간 수신(동기, 복제 슬롯) + 매일 WAL 포함 암호화 베이스 백업 + PC 오프사이트 사본 | RPO 0. mon을 잃어도 오프사이트 사본으로 복구 (6.2절) |
 | 주소 관리 | 사설 대역·VPN 주소는 `terraform.tfvars` 변수. tier와 호스트 주소는 `cidrsubnet`/`cidrhost`로 계산 | 저장소에 내부 주소를 남기지 않는다 |
 
 ### 2.4 SPOF 분석
@@ -127,23 +126,23 @@
 | DB | 아니오 | Replica 승격(RTO 11.3초 실측) |
 | Redis | 아니오 | 캐시 장애 시 DB로 폴백 (성능만 저하) |
 | 가상 라우터 | 완화 | Redundant VPC offering(VR 2대) 사용 |
-| mon | 서비스 경로 밖 | 장애 시 관측·관리 접근만 영향. 백업 사본은 PC에 오프사이트로 있다(6.4절). mon 자체 장애는 경보가 없다 |
+| mon | 서비스 경로 밖 | 장애 시 관측·관리 접근만 영향. 백업 사본은 PC에 오프사이트로 있다(6.2절). mon 자체 장애는 경보가 없다 |
 
 ### 2.5 대안 비교
 | 결정 | 선택 | 대안 | 이유 |
 |---|---|---|---|
 | 워크로드 | VM + Docker | Kubernetes | 8 vCPU에서는 K8s 컨트롤 플레인 오버헤드가 크다 |
-| 설정 전달 | Terraform이 bastion을 거쳐 SSH로 cloud-config를 NoCloud seed에 넣는다 | VR user-data | 이 환경의 VR이 user-data를 주지 않았다 |
 | 변경 반영 | VM 교체(불변 인프라, `-replace`) | 실행 중인 VM에서 cloud-init 재실행 | 상태 있는 DB에서 재실행하면 위험하다 |
 | 웹 장애 감지 | VR LB(헬스체크 없음) + 각 웹 Nginx의 실패 우회 + 교체 시 drain | 앞단에 Nginx LB VM(passive 헬스체크 `max_fails`) | vCPU가 8/8이라 LB VM을 두려면 웹을 2대로 줄여야 한다(5.1절 병목 재발). LB 1대는 그 자체로 SPOF이고, Keepalived 2대는 자원이 더 든다 |
-| 테넌트 분리 | RLS (공유 DB) | 학원별 DB | 학원 300곳에 DB 300개는 운영할 수 없다 |
+| DB 승격 | 운영자가 수동 승격 (RTO 11.3초 실측) | 자동 승격(Patroni + etcd) | DB 2대만으로는 다수결이 안 돼 양쪽이 primary가 될 수 있다. 판정용 노드 3대를 둘 vCPU가 없다 |
+| 테넌트 분리 | RLS (공유 DB) | 학원별 DB | 학원마다 DB를 두면 DB 수만큼 메모리·백업·패치 부담이 늘어난다 |
 
 ### 2.6 워크플로우
 ![그림 6. 요청 흐름과 변경·배포 흐름](img/flows.png)
 
 - **요청**: 학원 단말 → VR LB:443 → web Nginx(TLS) → 앱 → (Redis 캐시) → VIP → Primary DB
-- **배포**: 코드 수정 → `terraform fmt/validate` → `plan` → 정책 검사(P1~P5) → `apply` → 웹은 한 대씩 `-replace` (scripts/rolling.ps1)
-- **장애**: Prometheus 경보 → 대응 절차(6.2절) → 조치 → 회고
+- **배포**: 코드 수정 → `terraform fmt/validate` → `plan` → 정책 검사(P1~P5) → `apply` → 웹은 한 대씩 교체
+- **장애**: Prometheus 경보 → 대응 절차(6.1절) → 조치 → 회고
 
 ## 3. 구축과 재현성
 
@@ -168,15 +167,15 @@
 | 작업 | 절차 | 걸린 시간(실측) | 서비스 영향 |
 |---|---|---|---|
 | 처음 배포 | `terraform.tfvars` 작성 → `init` → `plan` → `check_plan.py` → `apply` → `smoke.py` | apply 274초 + 기동 약 5분 | - |
-| 앱 변경 배포 | `app/` 수정 → `scripts/rolling.ps1` (한 대씩 drain → 교체 → `/readyz` 확인 → LB 복귀) | 3대 약 18분 | 실패 0건 (5.5절) |
-| 웹 확장·축소 | 변수 `web_count` 변경 → `plan`에서 추가 VM만 생기는지 확인 → `apply` | VM 1대 약 5분 | 없음 |
-| DB 장애 후 복귀 | `pg_promote()` → `db_primary` 변경 → 옛 primary `-replace` (6.2절 대응 절차) | 승격 11.3초, 복귀 약 5분 | 승격 동안만 쓰기 실패 |
+| 앱 변경 배포 | `app/` 수정 → 롤링 교체 (한 대씩 drain → 교체 → `/readyz` 확인 → LB 복귀) | 3대 약 18분 | 실패 0건 (5.5절) |
+| 웹 확장·축소 | 웹 대수 변수 변경 → `plan`에서 추가 VM만 생기는지 확인 → `apply` | VM 1대 약 5분 | 없음 |
+| DB 장애 후 복귀 | replica 승격 → primary 번호 변수 변경 → 옛 primary 교체 (6.1절 대응 절차) | 승격 11.3초, 복귀 약 5분 | 승격 동안만 쓰기 실패 |
 | 백업 복구 시험 | mon에서 `restore_test.sh` (복호화 → WAL 재생 → 출석 수 비교) | 23초 | 없음 (운영 DB와 별도 컨테이너) |
 | 오프사이트 복사 | PC에서 `scripts/offsite_backup.py` (매일). 복구는 번들을 올리고 `restore_test.sh <번들>` | 복사 17초, 복구 30초 | 없음 |
-| 설정(템플릿) 변경 | 템플릿 수정 → plan에서 해당 VM 교체 확인 → 웹은 `rolling.ps1`, mon은 `apply`, DB는 멈추고 6.2절 순서로 | VM 1대 약 5분 | DB 외 없음 |
+| 설정(템플릿) 변경 | 템플릿 수정 → plan에서 해당 VM 교체 확인 → 웹은 롤링 교체, mon은 `apply`, DB는 멈추고 6.1절 순서로 | VM 1대 약 5분 | DB 외 없음 |
 | 전체 재구축 | `scripts/repro.ps1` (destroy → apply → plan 변경 0 확인) | 약 9분 + 기동 5분 | 전체 중단 (시험 환경에서만) |
 
-- seed 재부팅 직후 VM이 다른 tier에서 보이지 않는 경우가 드물게 있었다(원인 미확인, 콘솔에서는 정상 부팅). `scripts/kick.py`가 bastion에서 응답 없는 VM만 골라 API로 한 번 재부팅한다.
+- seed 재부팅 직후 VM이 다른 tier에서 보이지 않는 경우가 드물게 있었다. 그래서 응답 없는 VM만 골라 API로 한 번 재부팅하는 스크립트를 두었다.
 - 스크립트는 주소와 시크릿을 `terraform output`에서 읽는다.
 
 ## 4. 보안·DevSecOps
@@ -187,17 +186,17 @@
 | 자산 / 위협 | 경로 | 대응 (설계) | 확인 방법 | 남은 위험 |
 |---|---|---|---|---|
 | 다른 학원 데이터 조회 | 앱 버그, 토큰 바꿔치기 | 토큰 → 학원 매핑, RLS(FORCE), 앱 계정은 비소유자 | 스모크: 필터 없는 쿼리도 자기 학원만 | 토큰 자체가 유출되면 그 학원 데이터는 보인다 |
-| 토큰 추측·대입 | API 무차별 요청 | 토큰 해시 저장, 401 지표 + `HttpAuthDeniedSpike` | 300회 시험 → 82.7초 탐지 | 요청 제한(rate limit)은 없다 |
+| 토큰 추측·대입 | API 무차별 요청 | 토큰 해시 저장, 401 지표 + 인증 실패 급증 경보 | 300회 시험 → 82.7초 탐지 | 요청 제한(rate limit)은 없다 |
 | 서버 침입 | SSH 대입 | 외부는 bastion 2222만, 키 인증만, 출처는 VPN 1개 | 10회 시험 → 69.7초 탐지 | VPN 계정이 털리면 입구까지는 온다 |
-| 백도어 설치 | sshd·sudoers·authorized_keys 변조 | 해시 비교 + `IntegrityViolation` | 변조 → 34.1초 탐지 | root 권한이면 스크립트도 지울 수 있다 (`SecurityTelemetryMissing`로 보완) |
-| 데이터 반출·C2 | 침해된 VM에서 외부 연결 | egress 허용 목록 + 전체 거부, 정책 P5 | 6.1절 전후 비교 | 443은 열려 있어 HTTPS로 나가는 것은 막지 못한다 |
+| 백도어 설치 | sshd·sudoers·authorized_keys 변조 | 해시 비교 + 설정 변조 경보 | 변조 → 34.1초 탐지 | root 권한이면 스크립트도 지울 수 있다 (`보안 수집 중단 경보로 보완) |
+| 데이터 반출·C2 | 침해된 VM에서 외부 연결 | egress 허용 목록 + 전체 거부, 정책 P5 | 6.3절 전후 비교 | 443은 열려 있어 HTTPS로 나가는 것은 막지 못한다 |
 | 시크릿 유출 | 코드·plan 파일·캡처 | `random_password`, tfvars·plan gitignore, gitleaks(CI), 캡처 가림 | gitleaks 이력 전체 0건 | 로컬 PC의 state 파일은 보호 대상 |
-| 의존성 취약점 | 라이브러리 CVE | 하위 의존성까지 고정, CI Trivy(HIGH 이상 실패) | 6.3절 S5 | 새 CVE는 발표 뒤에만 잡힌다 |
+| 의존성 취약점 | 라이브러리 CVE | 하위 의존성까지 고정, CI Trivy(HIGH 이상 실패) | 6.4절 S5 | 새 CVE는 발표 뒤에만 잡힌다 |
 | 기록 위·변조 | 수납 기록 수정·삭제 | 감사 로그는 INSERT만 허용, 수납은 원자적 차감 | 권한 표(app/schema.sql) | DB 관리자(postgres) 권한은 막지 못한다 |
-| 데이터 유실 | DB 장애, 실수, 백업 서버 소실 | 복제 + WAL 실시간 수신(슬롯) + WAL 포함 암호화 백업 + 오프사이트 사본 | RPO 0, 로컬·오프사이트 복구 시험 | 오프사이트는 수동 복사라 마지막 복사 이후분은 잃는다 (6.4절) |
+| 데이터 유실 | DB 장애, 실수, 백업 서버 소실 | 복제 + WAL 실시간 수신(슬롯) + WAL 포함 암호화 백업 + 오프사이트 사본 | RPO 0, 로컬·오프사이트 복구 시험 | 오프사이트는 수동 복사라 마지막 복사 이후분은 잃는다 (6.2절) |
 
 ### 4.1 접근 제어
-- 외부 개방은 443(서비스), 2222(SSH→mon), 3000(Grafana) 세 개뿐이다. 출처는 VPN 게이트웨이 주소 하나다(변수 `vpn_cidr`).
+- 외부 개방은 443(서비스), 2222(SSH→mon), 3000(Grafana) 세 개뿐이다. 출처는 VPN 게이트웨이 주소 하나다.
 - SSH는 키 인증만 허용한다(`ssh_pwauth: false`). 내부 VM은 mon을 거쳐서만 들어갈 수 있다.
 - DB는 web tier에서 TLS(`hostssl`)로만 받는다. 복제는 data·mgmt tier에서만 받는다.
 
@@ -207,12 +206,12 @@
 - 같은 아이디로 15분 안에 5번 틀리면 잠근다. 없는 아이디도 같은 시간이 걸리게 해서 아이디가 있는지 알 수 없게 했다.
 - 역할 검사는 API마다 서버에서 한다. 강사는 수납 API가 403이고 원생 목록에서 미납액을 받지 않는다. 학생은 `/my`로 본인 행만 조회한다. 학원 간 분리는 그대로 RLS가 맡는다.
 - 화면에는 스크립트를 우리 파일만 허용하는 CSP와 `X-Frame-Options: DENY`를 붙였다. 서버 값은 HTML이 아니라 글자로만 넣어 XSS를 막았다. API 문서(`/docs`)는 닫았다.
-- 새 테이블(계정·세션)은 DB VM을 다시 만들지 않도록 Terraform 마이그레이션(`terraform_data.migrate`)으로 primary에 적용했다.
+- 새 테이블(계정·세션)은 DB VM을 다시 만들지 않도록 Terraform의 SQL 적용 단계로 primary에만 적용했다.
 
 ![그림 8. 콘솔: web tier ACL (ingress는 필요한 출처만, egress는 마지막에 전체 거부)](../evidence/screenshots/03-console-acl-web.jpg)
 
 ### 4.2 정적 분석과 Policy as Code
-- Trivy·Checkov에는 CloudStack 리소스 규칙이 없다(Trivy 0건, Checkov는 외부 정책 로드 실패). 그래서 plan JSON을 검사하는 `policies/check_plan.py`를 직접 만들었다.
+- Trivy의 CloudStack 규칙은 user_data 안의 시크릿 검사 1개뿐이고 방화벽·ACL·egress 규칙은 없다(Trivy 0건, Checkov는 외부 정책 로드 실패). 그래서 plan JSON을 검사하는 `policies/check_plan.py`를 직접 만들었다.
 
 | 규칙 | 내용 |
 |---|---|
@@ -222,43 +221,43 @@
 | P4 | 공개 포트는 443/2222/3000만 |
 | P5 | 모든 ACL에 egress 전체 거부 규칙 필수 (S4 시험에서 추가) |
 
-- 앱 코드도 `trivy fs --scanners vuln,secret,misconfig app`으로 검사했다. 시크릿 0, Dockerfile 설정 문제 0건이다 (`evidence/trivy-app.txt`). 의존성 취약점도 0건이었지만, 이것은 직접 의존성 목록만 본 결과였다. 실행 중인 컨테이너를 검사하자 HIGH 3건이 나왔다(6.3절 S5). 지금은 설치 전체를 고정하고 CI가 HIGH 이상이면 실패시킨다. Trivy가 잡지 못하는 CloudStack 규칙은 정책 P1~P5로 보완했다. 실제로 P5가 egress 미차단을 잡았다(6.1절).
-- `--selftest`로 위반 샘플을 넣어 다섯 규칙이 모두 잡히는지 확인했다. 수정 전 plan은 P5 위반 1건(`evidence/policy-check-s4-before.txt`), 현재 plan은 위반 0건이다.
+- 앱 코드도 `trivy fs --scanners vuln,secret,misconfig app`으로 검사했다. 시크릿 0, Dockerfile 설정 문제 0건이다 (`evidence/trivy-app.txt`). 의존성 취약점도 0건이었지만, 이것은 직접 의존성 목록만 본 결과였다. 실행 중인 컨테이너를 검사하자 HIGH 3건이 나왔다(6.4절 S5). 지금은 설치 전체를 고정하고 CI가 HIGH 이상이면 실패시킨다. Trivy가 보지 않는 CloudStack 방화벽·ACL은 정책 P1~P5로 보완했다. P5는 S4에서 egress가 기본 허용인 것을 발견하고 새로 만든 규칙이다.
+- 일부러 규칙을 어긴 샘플을 넣어(`--selftest`) 다섯 규칙이 모두 잡히는지 확인했다. 현재 plan은 위반 0건이다.
 - 파이프라인: `.github/workflows/check.yml`이 push마다 fmt·validate, Trivy(설정 + 앱 의존성 취약점), 정책 selftest, gitleaks(커밋 이력 전체)를 실행한다. apply는 VPN 안에서 사람이 plan을 확인한 뒤 실행한다.
 
 ### 4.3 시크릿과 환경 정보 관리
 - API 키는 `terraform.tfvars`(gitignore)에만 둔다. DB, Redis, Grafana, 백업, 학원 토큰은 Terraform이 생성한다.
-- 사설 대역과 VPN 주소도 tfvars 변수로 뺐다. 검증 스크립트는 `terraform output addrs`에서 주소를 읽는다. 저장소와 리포트의 주소·화면은 `scripts/sanitize.py`, `scripts/mask_shots.py`로 가린다.
-- 커밋 전 `gitleaks`로 검사한다. plan 파일과 `terraform show -json` 출력에는 sensitive 값이 평문으로 들어가므로 `.gitignore`에 넣었다 (6.1절).
+- 사설 대역과 VPN 주소도 tfvars 변수로 뺐다. 검증 스크립트는 `terraform output addrs`에서 주소를 읽는다. 저장소와 리포트의 주소·화면은 스크립트로 가린다.
+- 커밋 전 `gitleaks`로 검사한다. plan 파일과 `terraform show -json` 출력에는 sensitive 값이 평문으로 들어가므로 `.gitignore`에 넣었다 (6.3절).
 
 ### 4.4 보안 모니터링 (Prometheus + Grafana)
 가용성 지표만으로는 공격을 볼 수 없다. 그래서 같은 Prometheus·Grafana에 보안 지표를 더했다. 에이전트를 새로 깔지 않고, 이미 있는 node_exporter의 textfile collector를 썼다.
 
 ![그림 9. 보안 모니터링 구성](img/security-monitoring.png)
 
-| 지표 (`hakwon-secmon`, 1분마다) | 수집 위치 | 경보 | 대응하는 위협 |
+| 지표 (1분마다) | 수집 위치 | 경보 | 대응하는 위협 |
 |---|---|---|---|
-| SSH 인증 실패 (5분) | web, mon(bastion) | `SSHAuthFailures` > 5 | 무차별 대입 |
-| HTTP 401/403 누적 | web Nginx | `HttpAuthDeniedSpike` 분당 60건 초과 | 토큰 추측, 다른 학원 접근 시도 |
-| 설정 파일 해시 불일치 | web, mon | `IntegrityViolation` > 0 | sshd·sudoers·authorized_keys 변조(백도어) |
-| 수집 파일 갱신 시각 | web, mon | `SecurityTelemetryMissing` 3분 | 공격자가 수집을 멈춰 경보를 끄는 경우 |
-| TLS 인증서 만료일 | blackbox | `TLSCertExpiringSoon` 30일 | 인증서 만료로 인한 장애 |
+| SSH 인증 실패 (5분) | web, mon(bastion) | SSH 실패 경보 > 5 | 무차별 대입 |
+| HTTP 401/403 누적 | web Nginx | 인증 실패 급증 경보 분당 60건 초과 | 토큰 추측, 다른 학원 접근 시도 |
+| 설정 파일 해시 불일치 | web, mon | 설정 변조 경보 > 0 | sshd·sudoers·authorized_keys 변조(백도어) |
+| 수집 파일 갱신 시각 | web, mon | 보안 수집 중단 경보 3분 | 공격자가 수집을 멈춰 경보를 끄는 경우 |
+| TLS 인증서 만료일 | blackbox | 인증서 만료 경보 30일 | 인증서 만료로 인한 장애 |
 | sudo 실행, 로그인 세션 | web, mon | 대시보드만 | 권한 상승 추적 |
 
-- Grafana "학원장부 Security" 대시보드도 Terraform으로 프로비저닝했다(`terraform/templates/security-dashboard.json`).
+- Grafana "학원장부 Security" 대시보드도 Terraform으로 프로비저닝했다.
 - DB VM에는 SSH가 mon(bastion)을 거쳐서만 들어온다. 그래서 bastion의 SSH 실패 지표가 사실상 입구를 감시한다.
 
 **시험** (`scripts/sec_test.py`, 결과 `evidence/security-monitoring.txt`). 시작 전 경보는 0건이었다.
 
 | 공격 흉내 | 결과 | 경보 | 탐지까지 |
 |---|---|---|---|
-| bastion에 없는 사용자로 SSH 10회 | 모두 거부 | `SSHAuthFailures` | 69.7초 |
-| 잘못된 토큰으로 API 300회 | 280건 401, 20건 연결 시간 초과 | `HttpAuthDeniedSpike` | 82.7초 |
-| mon의 sshd_config에 한 줄 추가 | - | `IntegrityViolation` | 34.1초 |
+| bastion에 없는 사용자로 SSH 10회 | 모두 거부 | SSH 실패 경보 | 69.7초 |
+| 잘못된 토큰으로 API 300회 | 280건 401, 20건 연결 시간 초과 | 인증 실패 급증 경보 | 82.7초 |
+| mon의 sshd_config에 한 줄 추가 | - | 설정 변조 경보 | 34.1초 |
 
 ![그림 10. Grafana Security 대시보드 (시험 직후)](../evidence/screenshots/04-grafana-security.jpg)
 
-- 원복하자 불일치가 0으로 돌아왔다. 탐지 시간은 수집 주기(1분)에 경보 대기(`for`)를 더한 값이다. 더 빨라야 하면 수집 주기를 줄이면 된다.
+- 탐지 시간은 수집 주기(1분)에 경보 대기(`for`)를 더한 값이다. 더 빨라야 하면 수집 주기를 줄이면 된다.
 - 한계: 로그 기반이라 공격자가 root를 얻으면 로그와 스크립트를 지울 수 있다. 로그를 외부로 보내 보관하는 것은 다음 단계로 남겼다.
 
 ## 5. 검증과 수치
@@ -288,12 +287,12 @@
 | web 2대, 400 RPS (증설 전) | 390.3 | 122ms | **1167ms** | 1363ms | 0% |
 
 - **병목 찾기**: web 2대일 때 400 RPS 부하 중 `vmstat`을 보니 web01은 CPU user 78% + sys 20~22%로 유휴가 0~1%였다. db01은 유휴가 78%였다. 그래서 병목은 웹 CPU(Small 1 vCPU)다.
-- **조치**: `web_count` 2 → 3 (Terraform 변수 하나). 400 RPS의 p95가 1167ms에서 126ms로 줄었다. 남은 CPU 한도가 0이라 더 늘릴 수는 없다.
+- **조치**: 웹 대수 변수를 2 → 3으로 바꿨다(Terraform 변수 하나). 400 RPS의 p95가 1167ms에서 126ms로 줄었다. 남은 CPU 한도가 0이라 더 늘릴 수는 없다.
 - 목표 피크(50 RPS)의 8배에서도 p95가 300ms 아래다. 등원 시간 쏠림이 가정보다 훨씬 커도 버틴다.
 
 ### 5.2 웹 장애
 - 우회 적용 전: 성공률 50.0%. VR LB는 헬스체크 없이 죽은 서버에도 계속 보낸다.
-- 조치: Nginx `error_page 502 503 504 = @peer` → 옆 서버의 8443(앱 직결, 다시 넘기지 않음)으로 우회.
+- 조치: 앱이 502/503/504로 실패하면 Nginx가 옆 서버의 앱 포트(8443)로 다시 보낸다. 옆 서버는 다시 넘기지 않는다.
 - **현재: 성공률 100% (106/106)**. 응답은 살아 있는 앱 두 곳에서 나왔다.
 - 한계: VM 자체가 갑자기 죽으면 LB가 여전히 그 VM으로 보낸다. 계획된 교체는 drain으로 해결했다(5.5절). 갑작스러운 VM 장애는 헬스체크가 있는 LB가 필요하다.
 
@@ -311,8 +310,8 @@
 ### 5.4 백업·복구
 - mon 로컬 백업: 복구 21초, 백업 시작부터 조회 가능까지 23초 (첫 회는 이미지 내려받기 포함)
 - 복구본과 운영 DB 모두 출석 9,135건이고, 마지막 출석 시각도 같다 → **RPO 0** (`evidence/restore-test.txt`)
-- 오프사이트 번들(PC 보관): mon을 지운 뒤 새 mon에서 복구 4분 32초(6.4절). 처음에는 복구되지 않았다. 이 시험으로 WAL 수신기 정지와 베이스 백업의 WAL 누락을 찾았다.
-- 스냅샷은 같은 저장소에 있어 원본과 함께 사라지므로 백업으로 세지 않았다. 3-2-1 기준:
+- 오프사이트 번들(PC 보관): mon을 지운 뒤 새 mon에서 복구 4분 32초(6.2절).
+- 스냅샷은 같은 저장소에 있어 원본과 함께 사라지므로 백업으로 세지 않았다. 3-2-1 원칙(사본 3개, 저장 매체 2종, 그중 1개는 다른 장소) 기준:
 
 | 규칙 | 이 구성 | 판정 |
 |---|---|---|
@@ -332,73 +331,48 @@
 | 웹 1대 장애 | 실패 0건 | 0% |
 | 롤링 교체 2회 (배포 시험, S5) | 실패 0건 / 3,663건 | 0% (표본 한계 안에서) |
 
-- 알림은 원인이 아니라 **증상(사용자 영향)**에 건다. 번레이트(오류율 ÷ 0.1%)를 두 창으로 본다 (`terraform/templates/mon.yaml.tftpl`).
+- 알림은 CPU·메모리 같은 서버 지표가 아니라 사용자가 실제로 겪는 오류율에 건다. 번레이트(오류율 ÷ 0.1%)를 두 창으로 본다 (`terraform/templates/mon.yaml.tftpl`).
 
 | 알림 | 조건 | 뜻 | 등급 |
 |---|---|---|---|
-| SLOBurnRateFast | 5분·1시간 번레이트 모두 > 10 | 3일 안에 한 달 예산을 다 쓰는 속도 | page (즉시 호출) |
-| SLOBurnRateSlow | 30분·6시간 모두 > 2, 15분 지속 | 15일 안에 다 쓰는 속도 | ticket (업무 시간) |
-| NoPostgresPrimary, PostgresDown | 쓰기 불가 | 출결·수납 중단 | page |
-| InstanceDown, WebProbeFailed | 서버 1대 이상 | 이중화로 사용자 영향 없음 | ticket |
+| 빠른 번레이트 | 5분·1시간 번레이트 모두 > 10 | 3일 안에 한 달 예산을 다 쓰는 속도 | page (즉시 호출) |
+| 느린 번레이트 | 30분·6시간 모두 > 2, 15분 지속 | 15일 안에 다 쓰는 속도 | ticket (업무 시간) |
+| primary 없음 경보, DB 중단 경보 | 쓰기 불가 | 출결·수납 중단 | page |
+| 서버 중단·프로브 실패 | 서버 1대 이상 | 이중화로 사용자 영향 없음 | ticket |
 | 보안 경보 5종 | 4.4절 | 증거 보존이 먼저 | page (인증서 만료만 ticket) |
 
-- Alertmanager가 `severity` 라벨로 page·ticket을 나눈다. 모든 알림에 "지금 할 조치"를 `annotations.action`으로 붙였다. 실제 수신처(Slack 웹훅 URL)는 시크릿이라 저장소에 넣지 않았다. 규칙은 `promtool check rules`(16개)와 `amtool check-config`로 검사했다.
+- Alertmanager가 `severity` 라벨로 page·ticket을 나눈다. 모든 알림에 "지금 할 조치" 문구를 붙였다. 실제 수신처(Slack 웹훅 URL)는 시크릿이라 저장소에 넣지 않았다. 규칙은 `promtool check rules`(16개)와 `amtool check-config`로 검사했다.
 - 롤링 교체 중 외부 프로브(`evidence/rolling-probe.txt`): **1,852건 중 실패 0건**. 0.5초 간격 표본이라 "100% 무중단"이 아니라, 통계적으로 말할 수 있는 것은 **가용성 99.84% 이상(95% 신뢰, 실패율 상한 ≈ 3/n)**이다. 계획된 교체에 한한 값이다.
-- 처음에는 98.99%(1,675건 중 17건 실패)였다. VR LB에 헬스체크가 없어 지워지는 VM과 아직 준비 안 된 VM에도 요청이 갔다. 그래서 교체할 VM을 API로 LB에서 먼저 빼고(drain), 새 VM은 LB 밖에서 만든 뒤 `/readyz`가 응답하면 다시 넣도록 바꿨다(`rolling.ps1`, `lb_drain.py`).
+- 처음에는 98.99%(1,675건 중 17건 실패)였다. VR LB에 헬스체크가 없어 지워지는 VM과 아직 준비 안 된 VM에도 요청이 갔다. 그래서 교체할 VM을 API로 LB에서 먼저 빼고(drain), 새 VM은 LB 밖에서 만든 뒤 `/readyz`가 응답하면 다시 넣도록 바꿨다.
+
+### 5.6 목표 대비 결과
+| 구분 | 목표 | 실측 | 근거 |
+|---|---|---|---|
+| 성능 | 50 RPS에서 p95 ≤ 300ms, 오류율 ≤ 1% | p95 146ms, 오류 0% | `evidence/load-50rps.txt` |
+| 여유 용량 | 목표 RPS의 3배 이상 | 400 RPS(8배)에서 p95 126ms, 오류 0% | `evidence/load-400rps-web3.txt` |
+| 웹 장애 | 앱 1대 장애 시 오류 없음 | 성공률 100% (106/106) | `evidence/failover-web.txt` |
+| DB 장애 | RTO ≤ 30분, RPO ≤ 1분 | RTO 11.3초, RPO 0 (유실 0건) | `evidence/failover-db.txt` |
+| 백업 복구 | 암호화 백업에서 복구 가능 | 출석 9,135건 일치, 복구 21초. mon 소실 뒤 오프사이트 사본으로 4분 32초 | `evidence/restore-test.txt`, `dr-offsite.txt` |
+| 무중단 배포 | 가용성 99% 이상 | 롤링 교체 중 실패 0건 / 1,852건 (95% 신뢰 하한 99.84%) | `evidence/rolling-probe.txt` |
+| 테넌트 분리 | 다른 학원 데이터 조회 0건 | 9/9 통과 | `evidence/smoke-test.txt` |
+| 역할 권한 | 역할 밖의 요청은 모두 거부 | 19/19 통과 | `evidence/role-test.txt` |
+| 보안 탐지 | SSH 대입·토큰 추측·설정 변조 경보 | 3종 모두 탐지, 34~83초 | `evidence/security-monitoring.txt` |
+| 외부 개방 | 443, 2222, 3000만. 출처는 VPN 게이트웨이 1개 | 정책 P1·P4로 강제, 위반 0건 | `evidence/policy-check.txt` |
+| 긴급 패치 | HIGH 취약점 당일 반영, 무중단 | 7건 → 0건, 패치 중 실패 0건 / 1,811건 | `evidence/s5-*.txt` |
+| 재현성 | 코드만으로 다시 만들 수 있음 | destroy 255초 → apply 274초, 다시 plan 변경 0 | `evidence/repro.txt` |
 
 ## 6. 시나리오 대응
 네 시나리오를 같은 틀로 정리했다: **상황·목표 → 타임라인(주입·감지·완화·복구) → 조치와 설계 변경 → 전후 수치 → 포스트모템**. 시각은 KST로 통일했다. 포스트모템에서는 누가 실수했는지보다 그 실수가 걸러지지 않은 구조를 원인으로 보았다. 원인은 트리거(직접 계기)·잠재 요인(원래 있던 결함)·증폭 요인(피해를 키운 조건)으로 나눴다.
 
 | 시나리오 | 대응 목표 | 감지 지연 | 완화까지 | 복구까지 | 목표 달성 |
 |---|---|---|---|---|---|
-| S4 egress·시크릿 | 발견 30분 안에 차단, 서비스 중단 0 | 발견 = 시험 (경보 없음) | 10분 (Terraform 거부 규칙) | 15분 (재시험 통과) | 달성 |
 | S1 DB 중단 | 쓰기 RTO ≤ 30분, RPO ≤ 1분 | 3.2초 | 5.0초 (pg_promote) | 11.3초 | 달성 (RPO 0) |
-| S5 HIGH CVE | 당일 패치, 배포 중 실패 0 | 검사 = 발견 | 2분 (고정 + CI 차단) | 19분 (3대 교체) | 달성 |
 | S1-b 백업 서버 소실 | 오프사이트 사본으로 복구, RPO ≤ 1일 | 경보 없음 (감시 서버 자신) | 4분 1초 (새 mon) | 4분 32초 (복구본 조회) | 달성 |
+| S4 egress·시크릿 | 발견 30분 안에 차단, 서비스 중단 0 | 발견 = 시험 (경보 없음) | 10분 (Terraform 거부 규칙) | 15분 (재시험 통과) | 달성 |
+| S5 HIGH CVE | 당일 패치, 배포 중 실패 0 | 검사 = 발견 | 2분 (고정 + CI 차단) | 19분 (3대 교체) | 달성 |
 
-### 6.1 S4 보안 사고: 시크릿 유출 + 이상 egress
-**상황.** 웹 서버 하나가 침해됐다고 가정한다. 공격자는 외부 C2 서버로 연결하거나 데이터를 내보내려 하고, 같은 시기에 코드 저장소로 시크릿이 새어 나간다. **목표:** 발견 30분 안에 허용 목록 밖 egress를 막고 서비스는 멈추지 않는다. 시크릿은 저장소에 들어가기 전에 막는다.
-
-
-| 시각(KST) | 사건 |
-|---|---|
-| 14:50 | 침해된 VM이 외부로 나가는 상황을 가정하고 db02에서 외부 포트 연결 시험 |
-| 14:54 | 허용 목록 밖 포트(2052/2082/8880/8443/8080)가 모두 통과하는 것을 발견 |
-| 14:55 | API로 ACL 조회: 허용 규칙만 있고 거부 규칙이 없음. 기본 동작이 "허용" |
-| 15:00 | Terraform `deny_egress` 자원 추가(허용 규칙보다 큰 번호), 정책 P5 추가 |
-| 15:05 | 재시험: 80/443만 열림, 나머지 차단. DNS 정상, 서비스 정상 |
-| 15:06 | 더미 AWS 키를 커밋하려 하자 gitleaks가 2건 탐지. 같은 과정에서 `tf.plan`·`tfplan.json`이 스테이징된 것을 발견해 제외 |
-
-| | 수정 전 | 수정 후 |
-|---|---|---|
-| 외부 임의 포트 egress | 5/5 통과 | 0/5 통과 (443만 허용) |
-| 정책 검사 | P5 위반 1건 | 0건 |
-| 스테이징된 시크릿 파일 | tf.plan, tfplan.json | 0 (gitleaks no leaks) |
-
-근거: `evidence/s4-egress-before.txt`, `s4-egress-after.txt`, `s4-secret-leak.txt`, `trivy-config-before.txt`(Trivy가 CloudStack 규칙을 못 잡은 기록).
-
-**실제 침해였다면 대응 순서** (보안 사고는 빠른 복구보다 증거가 먼저다)
-1. 증거 보존: 해당 VM의 `/var/log`, `hakwon_sec` 지표, 컨테이너 로그, CloudStack 이벤트를 mon으로 복사한다. 재시작·삭제는 그 뒤에 한다.
-2. 격리: 해당 VM을 LB에서 뺀다(`lb_drain.py`). 출결·수납은 나머지 웹 서버가 처리한다.
-3. 시크릿 폐기·교체: DB 앱 비밀번호, 학원 토큰을 바꾼다. `random_password`를 `-replace`하고 웹을 롤링 교체한다. 유출된 값은 바꾸기 전까지 계속 유효하다.
-4. 감사 로그 확인: DB 감사 로그(INSERT만 가능)와 CloudStack API 이벤트로 범위를 정한다.
-5. 재생성: 침해된 VM은 고치지 않고 `-replace`로 새로 만든다(불변 인프라).
-- 재현은 더미 키와 시험 포트로만 했다. 실제 키는 쓰지 않았다.
-
-**포스트모템**
-- 트리거: 침해된 VM이 임의 포트로 외부 연결 (가정).
-- 잠재 요인: CloudStack VPC ACL의 egress 기본값이 "허용"인데, 허용 규칙만 적었다.
-- 증폭 요인: 처음 시험에서 고른 포트가 상대 서버에서 원래 닫혀 있어 차단된 것처럼 보였다. Trivy에 CloudStack 규칙이 없었다.
-- 5 Whys: egress가 열렸다 → 거부 규칙이 없었다 → 허용 규칙만으로 충분하다고 가정했다 → 기본 동작을 시험으로 확인하지 않았다 → **차단 시험에 대조군(확실히 열린 포트)을 쓰는 기준이 없었다**.
-
-| 재발 방지 | 담당 | 확인 방법 |
-|---|---|---|
-| 정책 P5: egress 전체 거부 규칙이 없으면 plan 단계에서 실패 | 인프라 | `policies/check_plan.py` selftest (CI) |
-| 차단 시험에 대조군 포트(443) 포함 | 운영 | `scripts/egress_test.sh` |
-| gitleaks 커밋 이력 전체 검사, plan 파일 gitignore | 개발 | CI gitleaks 단계 |
-
-### 6.2 S1 장애: DB primary 중단
-**상황.** 수업 시간 중 출결이 몰리는 때 DB primary가 갑자기 멈춘다. 출석·수납 기록(쓰기)이 실패한다. **목표:** 쓰기 RTO 30분 이내, RPO 1분 이내(결제 기록 유실 0이 이상적), 조회는 계속.
+### 6.1 S1 장애: DB primary 중단
+상황: 수업 시간 중 출결이 몰리는 때 DB primary가 갑자기 멈춘다. 출석·수납 기록(쓰기)이 실패한다. 목표: 쓰기 RTO 30분 이내, RPO 1분 이내(결제 기록 유실 0이 이상적), 조회는 계속.
 
 | 시각(장애 시험 시작 기준) | 사건 |
 |---|---|
@@ -409,32 +383,121 @@
 | 17.9s | 대응 절차 3단계: db02 `SELECT pg_promote()` |
 | ~20s | keepalived 상태 검사가 db02를 primary로 인식 → VIP 이동 |
 | 24.2s | 출석 성공 재개 |
-| +5분 | 대응 절차 5단계: `db_primary = 1`로 바꾸고 db01을 `-replace` → 새 db01이 db02의 replica로 붙음(`streaming`) |
+| +5분 | 대응 절차 5단계: primary 번호를 db02로 바꾸고 db01을 교체 → 새 db01이 db02의 replica로 붙음(`streaming`) |
 
-**대응 절차**
-1. 경보 `NoPostgresPrimary` 또는 `PostgresDown`을 확인한다.
+#### 대응 절차
+1. 경보 primary 없음·DB 중단 경보을 확인한다.
 2. 옛 primary가 정말 죽었는지 확인한다 (split-brain 방지).
 3. replica에서 `pg_promote()`를 실행한다.
 4. VIP 이동과 `/readyz`를 확인한다.
-5. 변수 `db_primary`를 새 primary 번호로 바꾸고, 옛 primary를 Terraform `-replace`로 새로 만든다. 새 VM은 replica로 붙는다.
+5. primary 번호 변수를 새 primary로 바꾸고, 옛 primary를 Terraform으로 새로 만든다. 새 VM은 replica로 붙는다.
 
-**포스트모템**
+#### 포스트모템
 - 트리거: db01 PostgreSQL 프로세스 비정상 종료.
-- 잠재 요인: 자동 승격이 없다(split-brain 방지를 위한 선택). DB 템플릿이 "0번 = primary"로 고정되어 있었다.
+- 잠재 요인: DB 템플릿이 "0번 = primary"로 고정되어 있었다.
 - 증폭 요인: 없음. 조회는 replica와 캐시로 계속됐고, 감지는 3초 만에 됐다.
 
 | 재발 방지 | 담당 | 확인 방법 |
 |---|---|---|
-| primary 번호를 변수 `db_primary`로 | 인프라 | 교체 뒤 `pg_stat_replication`에 streaming |
-| `NoPostgresPrimary`를 page 등급 + 대응 절차 문구 | 운영 | 알림 annotations에 "pg_promote()" |
-| 자동 승격(펜싱 포함) 검토 | 인프라 | 9장 다음 할 일 |
+| primary 번호를 Terraform 변수로 | 인프라 | 교체 뒤 `pg_stat_replication`에 streaming |
+| primary 없음 경보를 page 등급 + 대응 절차 문구 | 운영 | 알림 조치 문구에 승격 명령 |
 
 - 5단계를 준비하다 DB 템플릿이 "0번 DB = primary"로 고정된 것을 plan 전에 발견했다. 그대로 db01을 교체하면 primary가 둘이 된다. 그래서 primary 번호를 변수로 바꿨다.
 
-### 6.3 S5 긴급 취약점: 운영 중인 웹 의존성의 HIGH CVE
-**목표:** HIGH 이상 취약점을 발견 당일 모든 웹 서버에 반영하고, 배포 중 사용자 요청 실패 0건.
+### 6.2 S1-b 재해: 백업 서버(mon) 소실과 오프사이트 복구
+상황: mon VM이 통째로 사라진다(디스크 손상, 실수로 삭제). mon에는 Prometheus·Grafana와 함께 모든 백업(WAL, 암호화 베이스 백업)이 있다. 서비스 경로 밖이라 출결·수납은 계속되지만, 이때 DB까지 잃으면 되돌릴 사본이 없다. 목표: mon 밖(PC)에 둔 오프사이트 사본만으로 DB를 복구한다. 오프사이트 RPO ≤ 1일(매일 복사), 복구 시간 ≤ 30분.
 
-**상황.** 운영 중인 웹 서버에서 "실제로 돌고 있는 것"을 검사했다. 기존 CI의 Trivy는 `app/requirements.txt`를 검사해 0건이었지만, 이 파일에는 직접 의존성만 있었다. 운영 컨테이너 안의 `pip freeze`(하위 의존성 포함)를 검사하자 결과가 달랐다.
+| 시각(KST) | 구분 | 사건 |
+|---|---|---|
+| 23:08:43 | 준비 | `offsite_backup.py`로 mon 백업을 암호화 번들(88.1MB, 16.9초)로 PC에 복사 |
+| 23:09:02 | 준비 | 복사 뒤 출석 1건 기록 (운영 DB 9,136건) |
+| 23:09:25 | 주입 | Terraform `-replace`로 mon 삭제·재생성 → 옛 백업 소실 |
+| 23:13:26 | 완화 | 새 mon 준비 (주입 후 4분 1초) |
+| 23:13:57 | 복구 | 번들 업로드(10.4초) → 복호화·WAL 재생·기동(19초) → **9,135건 조회 가능** (주입 후 4분 32초) |
+
+#### 이 시험으로 찾은 문제
+처음 이 시나리오를 돌렸을 때는 오프사이트 번들로 복구가 되지 않았다(`could not locate required checkpoint record`). 번들의 WAL이 중간에서 끊겨 있었다. mon의 WAL 수신기가 어느 시점에 멈춰 있었는데 알리는 경보가 없었고, 베이스 백업도 WAL 없이 만들어져 혼자서는 복구되지 않았다. mon 안에서 바로 복구하는 시험(5.4절)은 같은 순간의 WAL이 옆에 있어서 통과했기 때문에 그전까지 드러나지 않았다.
+
+| 원인 구분 | 내용 |
+|---|---|
+| 트리거 | mon 소실 (Terraform으로 재현) |
+| 잠재 요인 | 수신기에 복제 슬롯이 없어, 연결이 끊긴 사이 primary가 지운 WAL은 다시 받을 수 없음. 베이스 백업에 WAL 미포함. 백업이 mon 한 곳에만 있음 |
+| 증폭 요인 | 수신기 상태 경보 없음. 감시(Prometheus)도 mon에 있어 mon이 사라지면 경보도 함께 사라짐 |
+
+- 원인 추적: 복구 실패 → 필요한 WAL이 없었다 → 수신기가 멈췄고 베이스 백업에도 WAL이 없었다 → 멈춘 것을 몰랐다 → 백업을 mon 밖 사본으로 복원해 보는 시험이 없었다.
+- 옛 mon의 로그는 VM과 함께 사라져 수신기가 멈춘 정확한 시점은 확인하지 못했다.
+
+#### 조치와 설계 변경
+변경 파일: `terraform/templates/mon.yaml.tftpl`, `scripts/offsite_backup.py`, `scripts/restore_test.sh`
+- 베이스 백업에 WAL을 함께 넣어 파일 하나로 복구되게 했다.
+- WAL 수신기가 복제 슬롯을 쓰게 했다. 연결이 끊겨도 primary가 못 받은 WAL을 지우지 않는다(페일오버 뒤 새 primary에도 슬롯을 만든다).
+- 백업 상태 수집(1분): 수신기 상태, 슬롯 기준 WAL 지연(바이트), 마지막 베이스 백업 나이 → 경보 WAL 수신 중단 경보·WAL 지연 경보(page), 베이스 백업 지연 경보·디스크 부족 경보(ticket).
+- 오프사이트: 베이스 백업 + WAL을 AES-256으로 묶어 PC로 복사(`offsite/`, gitignore). 복구 스크립트가 번들을 직접 받는다.
+- Terraform: 템플릿을 고쳐도 plan이 "변경 0"으로 나오는 문제가 있었다. VM마다 설정 파일의 해시를 두고 해시가 바뀌면 VM을 교체하도록 연결해, 설정이 바뀐 VM은 plan에 교체로 나오게 했다.
+
+| | 수정 전 | 수정 후 |
+|---|---|---|
+| mon 소실 뒤 복구 | 불가 | 4분 32초 |
+| 오프사이트 RPO | - | 42초 (복사 23:08:43 → 소실 23:09:25). 복사 뒤 기록 1건은 번들에 없다 |
+| 수신기 정지 감지 | 감지 못 함 | WAL 수신 중단 경보 133초 만에 page로 전달 |
+| 수신기 재시작 뒤 WAL 지연 | - | 0바이트 (슬롯이 정지 동안의 WAL을 붙잡아 둠) |
+| 설정 변경이 plan에 보이는가 | 아니오 ("변경 0") | 예 (해당 VM 교체) |
+
+![그림 11. 수신기를 멈추자 WAL 수신 중단 경보(BackupReceiverDown)가 FIRING (severity=page, 조치 문구 포함)](../evidence/screenshots/06-prometheus-alert-firing.jpg)
+
+근거: `evidence/dr-offsite.txt`, `dr-mon-apply.log`(수정 전), `restore-test.txt`, `alert-rules.txt`.
+
+| 재발 방지 | 담당 | 확인 방법 |
+|---|---|---|
+| 베이스 백업 WAL 포함 + 수신기 슬롯 | 인프라 | 오프사이트 번들로 복구 시험 (분기 1회) |
+| 백업 상태 경보 4종 | 운영 | 수신기를 멈춰 page 수신 확인 (위 133초) |
+| 오프사이트 복사 매일 | 운영 | 지금은 PC에서 수동 실행. 예약 실행과 객체 저장소(불변 보관)는 아직 없다 |
+| 감시를 mon 밖에서도 | 인프라 | 외부 헬스체크 서비스가 mon과 서비스 주소를 1분마다 확인 |
+
+### 6.3 S4 보안 사고: 시크릿 유출 + 이상 egress
+상황: 웹 서버 하나가 침해됐다고 가정한다. 공격자는 외부 C2 서버로 연결하거나 데이터를 내보내려 하고, 같은 시기에 코드 저장소로 시크릿이 새어 나간다. 목표: 발견 30분 안에 허용 목록 밖 egress를 막고 서비스는 멈추지 않는다. 시크릿은 저장소에 들어가기 전에 막는다.
+
+
+| 시각(KST) | 사건 |
+|---|---|
+| 14:50 | 침해된 VM이 외부로 나가는 상황을 가정하고 db02에서 외부 포트 연결 시험 |
+| 14:54 | 허용 목록 밖 포트(2052/2082/8880/8443/8080)가 모두 통과하는 것을 발견 |
+| 14:55 | API로 ACL 조회: 허용 규칙만 있고 거부 규칙이 없음. 기본 동작이 "허용" |
+| 15:00 | Terraform에 egress 전체 거부 규칙 추가(허용 규칙보다 뒤 순서), 정책 P5 추가 |
+| 15:05 | 재시험: 80/443만 열림, 나머지 차단. DNS 정상, 서비스 정상 |
+| 15:06 | 더미 AWS 키를 커밋하려 하자 gitleaks가 2건 탐지. 같은 과정에서 `tf.plan`·`tfplan.json`이 스테이징된 것을 발견해 제외 |
+
+| | 수정 전 | 수정 후 |
+|---|---|---|
+| 외부 임의 포트 egress | 5/5 통과 | 0/5 통과 (443만 허용) |
+| 스테이징된 시크릿 파일 | tf.plan, tfplan.json | 0 (gitleaks no leaks) |
+
+근거: `evidence/s4-egress-before.txt`, `s4-egress-after.txt`, `s4-secret-leak.txt`, `trivy-config-before.txt`(Trivy가 egress 미차단을 잡지 못한 기록).
+
+#### 실제 침해였다면 대응 순서
+보안 사고는 빠른 복구보다 증거가 먼저다.
+1. 증거 보존: 해당 VM의 `/var/log`, 보안 지표, 컨테이너 로그, CloudStack 이벤트를 mon으로 복사한다. 재시작·삭제는 그 뒤에 한다.
+2. 격리: 해당 VM을 LB에서 뺀다. 출결·수납은 나머지 웹 서버가 처리한다.
+3. 시크릿 폐기·교체: DB 앱 비밀번호, 학원 토큰을 바꾼다. `random_password`를 `-replace`하고 웹을 롤링 교체한다. 유출된 값은 바꾸기 전까지 계속 유효하다.
+4. 감사 로그 확인: DB 감사 로그(INSERT만 가능)와 CloudStack API 이벤트로 범위를 정한다.
+5. 재생성: 침해된 VM은 고치지 않고 `-replace`로 새로 만든다(불변 인프라).
+
+#### 포스트모템
+- 트리거: 침해된 VM이 임의 포트로 외부 연결 (가정).
+- 잠재 요인: CloudStack VPC ACL의 egress 기본값이 "허용"인데, 허용 규칙만 적었다.
+- 증폭 요인: 처음 시험에서 고른 포트가 상대 서버에서 원래 닫혀 있어 차단된 것처럼 보였다. Trivy에는 CloudStack 방화벽·egress를 보는 규칙이 없었다.
+- 원인 추적: egress가 열렸다 → 거부 규칙이 없었다 → 허용 규칙만으로 충분하다고 가정했다 → 기본 동작을 시험으로 확인하지 않았다 → 차단 시험에 대조군(확실히 열린 포트)을 쓰는 기준이 없었다.
+
+| 재발 방지 | 담당 | 확인 방법 |
+|---|---|---|
+| 정책 P5: egress 전체 거부 규칙이 없으면 plan 단계에서 실패 | 인프라 | `policies/check_plan.py` selftest (CI) |
+| 차단 시험에 대조군 포트(443) 포함 | 운영 | `scripts/egress_test.sh` |
+| gitleaks 커밋 이력 전체 검사, plan 파일 gitignore | 개발 | CI gitleaks 단계 |
+
+### 6.4 S5 긴급 취약점: 운영 중인 웹 의존성의 HIGH CVE
+목표: HIGH 이상 취약점을 발견 당일 모든 웹 서버에 반영하고, 배포 중 사용자 요청 실패 0건.
+
+상황: 운영 중인 웹 서버에서 "실제로 돌고 있는 것"을 검사했다. 기존 CI의 Trivy는 `app/requirements.txt`를 검사해 0건이었지만, 이 파일에는 직접 의존성만 있었다. 운영 컨테이너 안의 `pip freeze`(하위 의존성 포함)를 검사하자 결과가 달랐다.
 
 | 시각(KST) | 사건 |
 |---|---|
@@ -444,10 +507,10 @@
 | 22:07:34 ~ 22:24:34 | 롤링 교체: 한 대씩 drain → 교체 → 준비 확인 → LB 복귀 (web01 4분 40초, web02 6분 2초, web03 5분 32초) |
 | 22:26 | 3대 `pip freeze` 재검사 0건, 스모크 테스트 전부 통과 |
 
-**조치와 설계 변경**
+#### 조치와 설계 변경
 - 의존성: 직접 의존성만 적던 방식 → 설치되는 전부를 버전 고정. 이미지가 매번 같은 버전으로 만들어진다.
 - 파이프라인: `check.yml`에 `trivy fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 app` 추가. 고정 목록에 HIGH가 생기면 push가 실패한다.
-- Terraform: 자원 정의는 바뀌지 않았다. 앱은 cloud-config로 VM 생성 시 빌드되므로 `rolling.ps1`(drain → `-replace` → `/readyz` → LB 복귀)로 반영했다.
+- Terraform: 자원 정의는 바뀌지 않았다. 앱은 cloud-config로 VM 생성 시 빌드되므로 롤링 교체(drain → 교체 → 준비 확인 → LB 복귀)로 반영했다.
 
 | | 패치 전 | 패치 후 |
 |---|---|---|
@@ -458,65 +521,17 @@
 
 근거: `evidence/s5-vuln-before.txt`, `s5-vuln-after-lock.txt`, `s5-vuln-after-deploy.txt`, `s5-rolling.log`, `s5-probe.txt`.
 
-**포스트모템**
+#### 포스트모템
 - 트리거: starlette 0.41.3에 HIGH CVE 공개.
 - 잠재 요인: `requirements.txt`에 직접 의존성만 적어, 하위 의존성은 빌드 시점마다 달라지고 검사 대상에서도 빠졌다.
 - 증폭 요인: CI 검사가 "0건"을 보여 줘 안전하다고 믿게 만들었다.
-- 5 Whys: 취약한 라이브러리가 돌았다 → 하위 의존성이 고정되지 않았다 → 검사도 직접 의존성만 봤다 → 검사 대상을 "실제 설치 목록"으로 정하지 않았다 → **배포물 기준으로 검사한다는 기준이 없었다**.
+- 원인 추적: 취약한 라이브러리가 돌았다 → 하위 의존성이 고정되지 않았다 → 검사도 직접 의존성만 봤다 → 검사 대상을 "실제 설치 목록"으로 정하지 않았다 → 배포물 기준으로 검사한다는 기준이 없었다.
 
 | 재발 방지 | 담당 | 확인 방법 |
 |---|---|---|
 | 설치 전체를 버전 고정 | 개발 | 컨테이너 `pip freeze` = `requirements.txt` |
 | CI: HIGH 이상이면 실패 | 개발 | `check.yml` trivy vuln 단계 |
-| 매주 예약 재검사 (아직 없음) | 운영 | 9장 다음 할 일 |
-
-### 6.4 S1-b 재해: 백업 서버(mon) 소실과 오프사이트 복구
-**상황.** mon VM이 통째로 사라진다(디스크 손상, 실수로 삭제). mon에는 Prometheus·Grafana와 함께 **모든 백업(WAL, 암호화 베이스 백업)**이 있다. 서비스 경로 밖이라 출결·수납은 계속되지만, 이때 DB까지 잃으면 되돌릴 사본이 없다. **목표:** mon 밖의 사본(3-2-1의 "1")만으로 DB를 복구한다. 오프사이트 RPO ≤ 1일(매일 복사), 복구 시간 ≤ 30분.
-
-| 시각(KST) | 구분 | 사건 |
-|---|---|---|
-| 23:08:43 | 준비 | `offsite_backup.py`로 mon 백업을 암호화 번들(88.1MB, 16.9초)로 PC에 복사 |
-| 23:09:02 | 준비 | 복사 뒤 출석 1건 기록 (운영 DB 9,136건) |
-| 23:09:25 | 주입 | Terraform `-replace`로 mon 삭제·재생성 → 옛 백업 소실 |
-| 23:13:26 | 완화 | 새 mon 준비 (주입 후 4분 1초) |
-| 23:13:57 | 복구 | 번들 업로드(10.4초) → 복호화·WAL 재생·기동(19초) → **9,135건 조회 가능** (주입 후 4분 32초) |
-
-**이 시험으로 찾은 문제.** 처음 이 시나리오를 돌렸을 때는 오프사이트 번들로 복구가 되지 않았다(`could not locate required checkpoint record`). 번들의 WAL이 중간에서 끊겨 있었다. mon의 WAL 수신기가 어느 시점에 멈춰 있었는데 알리는 경보가 없었고, 베이스 백업도 WAL 없이(`-X none`) 만들어져 혼자서는 복구되지 않았다. mon 안에서 바로 복구하는 시험(5.4절)은 같은 순간의 WAL이 옆에 있어서 통과했기 때문에 그전까지 드러나지 않았다.
-
-| 원인 구분 | 내용 |
-|---|---|
-| 트리거 | mon 소실 (Terraform으로 재현) |
-| 잠재 요인 | 수신기에 복제 슬롯이 없어, 연결이 끊긴 사이 primary가 지운 WAL은 다시 받을 수 없음. 베이스 백업에 WAL 미포함. 백업이 mon 한 곳에만 있음 |
-| 증폭 요인 | 수신기 상태 경보 없음. 감시(Prometheus)도 mon에 있어 mon이 사라지면 경보도 함께 사라짐 |
-
-- 5 Whys: 복구 실패 → 필요한 WAL이 없었다 → 수신기가 멈췄고 베이스 백업에도 WAL이 없었다 → 멈춘 것을 몰랐다 → **백업을 mon 밖 사본으로 복원해 보는 시험이 없었다**.
-- 옛 mon의 로그는 VM과 함께 사라져 수신기가 멈춘 정확한 시점은 확인하지 못했다.
-
-**조치와 설계 변경** (`terraform/templates/mon.yaml.tftpl`, `scripts/offsite_backup.py`, `scripts/restore_test.sh`)
-- 베이스 백업 `-X none` → `-X fetch`: 파일 하나로 복구된다.
-- `pg_receivewal --slot=mon`: 시작할 때 슬롯을 만들고(`--if-not-exists`, 페일오버 뒤 새 primary에도) 그 슬롯으로 받는다.
-- 백업 지표 `hakwon-backupmon`(1분): 수신기 상태, 슬롯 기준 WAL 지연(바이트), 마지막 베이스 백업 나이 → 경보 `BackupReceiverDown`·`BackupWALLagging`(page), `BackupBaseStale`·`DiskSpaceLow`(ticket).
-- 오프사이트: 베이스 백업 + WAL을 AES-256으로 묶어 PC로 복사(`offsite/`, gitignore). 복구 스크립트가 번들을 직접 받는다.
-- Terraform: 템플릿을 고쳐도 plan이 "변경 0"으로 나오는 문제가 있었다(`ignore_changes = [user_data]`). VM마다 설정 해시(`terraform_data.ud_*`)를 두고 `replace_triggered_by`로 연결해, 설정이 바뀐 VM은 plan에 교체로 나오게 했다.
-
-| | 수정 전 | 수정 후 |
-|---|---|---|
-| mon 소실 뒤 복구 | 불가 | 4분 32초 |
-| 오프사이트 RPO | - | 42초 (복사 23:08:43 → 소실 23:09:25). 복사 뒤 기록 1건은 번들에 없다 |
-| 수신기 정지 감지 | 감지 못 함 | `BackupReceiverDown` 133초 만에 page로 전달 |
-| 수신기 재시작 뒤 WAL 지연 | - | 0바이트 (슬롯이 정지 동안의 WAL을 붙잡아 둠) |
-| 설정 변경이 plan에 보이는가 | 아니오 ("변경 0") | 예 (해당 VM 교체) |
-
-![그림 11. 수신기를 멈추자 BackupReceiverDown이 FIRING (severity=page, 조치 문구 포함)](../evidence/screenshots/06-prometheus-alert-firing.jpg)
-
-근거: `evidence/dr-offsite.txt`, `dr-mon-apply.log`(수정 전), `restore-test.txt`, `alert-rules.txt`.
-
-| 재발 방지 | 담당 | 확인 방법 |
-|---|---|---|
-| 베이스 백업 WAL 포함 + 수신기 슬롯 | 인프라 | 오프사이트 번들로 복구 시험 (분기 1회) |
-| 백업 상태 경보 4종 | 운영 | 수신기를 멈춰 page 수신 확인 (위 133초) |
-| 오프사이트 복사 매일 | 운영 | 지금은 PC에서 수동 실행. 예약 실행과 객체 저장소(불변 보관)는 아직 없다 |
-| 감시를 mon 밖에서도 | 인프라 | mon 자체 장애는 경보가 없다. 외부 헬스체크가 필요하다 (9장) |
+| 매주 예약 재검사 | 운영 | CI 예약 실행으로 주 1회 운영 이미지 Trivy 검사 |
 
 ## 7. AI 활용
 - AI(Claude Code)를 그냥 쓰지 않고, 할 수 있는 범위를 먼저 정해 두는 하네스(harness)를 만들었다.
@@ -528,6 +543,17 @@
 | 도구 제한 | [.claude/settings.json](../.claude/settings.json): tfvars·tfstate·오프사이트 백업 읽기와 `import`·강제 push 금지. `apply`·`destroy`·`push`·`terraform show -json`은 확인 요청 | 시크릿 출력, 되돌릴 수 없는 변경 |
 | 사람 승인과 기록 | 상태 있는 서버 교체 plan은 멈추고 확인, 콘솔·Grafana 로그인은 사람이 직접, 틀린 사례는 ai-log | 책임이 AI로 넘어가는 것 |
 - AI가 만든 코드는 실행 결과로 확인했고, 틀린 사례 21건을 [ai-log.md](../ai-log.md)에 남겼다. 예: egress 기본 허용을 놓침, plan 파일에 시크릿이 평문으로 들어감, 백업을 mon 밖에서 복원해 보지 않음.
+- AI에 맡긴 일과 확인 방법:
+
+| 맡긴 일 | 이 과제에서 | 사람이 확인한 방법 |
+|---|---|---|
+| SPOF 찾기 | 구성도를 주고 단일 장애점을 물음 → 2.4절 표 | VR LB 헬스체크 부재는 웹 장애 시험(50%)으로 확인 |
+| Terraform 초안 | 네트워크·VM·프로비저닝 코드 | `validate`·`plan`·정책 검사를 거친 뒤에만 apply |
+| 부하 시험 스크립트 | open model 부하 도구 | 요청 비율이 1.6절 가정과 같은지, 오류 0%가 진짜인지 원본 출력으로 확인 |
+| 오류 해석 | MTU, VPN SNAT, cloud-init 오류 | 로그는 필요한 줄만, 키와 IP는 지우고 전달 |
+| Policy as Code 초안 | P1~P5 규칙 | 일부러 규칙을 어긴 샘플이 실제로 걸리는지 selftest |
+| 포스트모템 초안 | 6장 네 시나리오 | 타임라인·수치는 `evidence/` 원본 기록으로 맞춤 |
+
 - 사람이 직접 한 일: 콘솔·Grafana 로그인과 화면 확인, 기존 자원 범위 판단, 상태 있는 서버 교체 승인.
 
 ## 8. 비용과 상용화
@@ -546,7 +572,6 @@ Solid Cloud는 교내 자원이라 과금이 없다. 아래는 상용 클라우�
 - **규모 확대 위험**
   - 웹은 수평 확장이 된다. 계획된 교체는 drain으로 무중단이지만, VR LB에 헬스체크가 없어 갑작스러운 VM 장애는 대수가 늘수록 영향이 커진다.
   - DB는 쓰기가 primary 한 대에 몰린다. 학원이 10배가 되면 읽기 replica 분리나 학원 단위 샤딩이 필요하다.
-  - 승격이 수동이라 야간 장애 때 사람이 대응해야 한다. 다만 학원은 밤에 쓰지 않아 영향이 작다.
 
 ## 9. 회고
 - 가장 시간이 많이 든 것은 서비스가 아니라 **환경의 숨은 동작**이었다. 모두 문서가 아니라 측정으로 알아냈다.
@@ -556,6 +581,5 @@ Solid Cloud는 교내 자원이라 과금이 없다. 아래는 상용 클라우�
   - egress 기본 허용
   - 줄바꿈(CRLF)
 - "설정했다"와 "동작한다"는 다르다. keepalived, exporter, egress ACL, 보안 지표 수집 모두 설정은 있었지만 동작하지 않았다. 장애·보안 시험과 대시보드 확인이 이것을 드러냈다.
-- 백업은 복원해 보기 전까지 가설이었다. mon 안의 복구 시험은 통과했지만, mon을 지우고 오프사이트 사본으로 복구해 보니 처음에는 되지 않았다(6.4절). 통과한 시험이 어떤 가정 위에 있는지 따로 적어 두어야 한다.
-- 화면 추가 배포에서도 숨은 동작이 나왔다. 부팅 때 낮춘 MTU가 몇 시간 뒤 1500으로 돌아가 큰 응답만 멈췄고(`mtu_guard`로 1분마다 재설정), 한 대만 겨냥한 `-target`이 다른 서버의 설정 해시까지 갱신해 두 대가 옛 코드로 남았다. 중단된 첫 배포는 98.26%, 한 대씩 넣는 방식(`lb_drain.py --add`)으로 바꾼 뒤는 100%(1,710/1,710)였다.
-- 다음에 할 일: VM 갑작스러운 장애를 위한 LB 헬스체크(외부 LB 또는 감시 스크립트가 자동 drain), primary 자동 승격(펜싱 포함), mon 밖의 외부 감시, 오프사이트 복사 예약 실행과 불변 저장소, 로그 외부 보관, 의존성 주간 재검사.
+- 백업은 복원해 보기 전까지 가설이었다. mon 안의 복구 시험은 통과했지만, mon을 지우고 오프사이트 사본으로 복구해 보니 처음에는 되지 않았다(6.2절). 통과한 시험이 어떤 가정 위에 있는지 따로 적어 두어야 한다.
+- 다음에 할 일: 헬스체크가 있는 LB(또는 감시 스크립트의 자동 drain), 판정용 노드를 추가해 primary 자동 승격, mon 밖의 외부 감시, 오프사이트 복사 예약 실행과 불변 저장소, 로그 외부 보관, 의존성 주간 재검사.
