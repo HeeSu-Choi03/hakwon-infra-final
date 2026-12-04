@@ -1,7 +1,8 @@
 """docs/REPORT.md → docs/REPORT.docx. 실행: python docs/build_docx.py
 지원: 제목(#~###), 표, 글머리(들여쓰기 2단), 인용, 이미지 ![](path), **굵게**, `코드`."""
-import re
+import json, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
+from docx.enum.text import WD_BREAK
 from docx import Document
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.oxml import OxmlElement
@@ -10,6 +11,10 @@ from docx.shared import Cm, Pt, RGBColor
 
 SRC = Path(__file__).parent / "REPORT.md"
 DST = SRC.with_suffix(".docx")
+# 제출용 표지(학번 포함)는 gitignore된 cover.local.json이 있을 때만 submit/에 만든다. 저장소용 PDF에는 학번을 넣지 않는다.
+COVER_LOCAL = SRC.parent / "cover.local.json"
+COVER = {"과목": "인프라설계및구축", "분반": "1분반", "과제": "최종과제",
+         "학과": "소프트웨어학과", "이름": "최희수", "제출일자": "2026.12.04"}
 FONT = "맑은 고딕"
 
 
@@ -66,7 +71,73 @@ def table(doc, rows):
     doc.add_paragraph()
 
 
+def cover(doc, info):
+    for t in (f"{info['과목']} {info['분반']}", info["과제"]):
+        p = doc.add_paragraph()
+        p.alignment = 1
+        r = p.add_run(t)
+        r.font.size = Pt(36)
+    for _ in range(12):
+        doc.add_paragraph()
+    for k in ("학과", "학번", "이름", "제출일자"):
+        if info.get(k):
+            p = doc.add_paragraph()
+            p.paragraph_format.left_indent = Cm(9.5)
+            r = p.add_run(f"{k}: {info[k]}")
+            r.font.size = Pt(16)
+    r.add_break(WD_BREAK.PAGE)
+
+
+def toc(doc):
+    p = doc.add_paragraph()
+    r = p.add_run("목차")
+    r.bold, r.font.size = True, Pt(20)
+    p = doc.add_paragraph()
+    run = p.add_run()
+    for tag, text in (("begin", None), (None, 'TOC \\o "1-2" \\h \\z \\u'), ("separate", None), ("end", None)):
+        if tag:
+            e = OxmlElement("w:fldChar")
+            e.set(qn("w:fldCharType"), tag)
+        else:
+            e = OxmlElement("w:instrText")
+            e.set(qn("xml:space"), "preserve")
+            e.text = text
+        run._r.append(e)
+    run.add_break(WD_BREAK.PAGE)
+
+
+def to_pdf(docx, pdf):
+    """Word로 목차 갱신 후 PDF. 구글 드라이브 경로에서는 Word가 멈춰 로컬 임시 폴더에서 변환한다."""
+    import win32com.client
+    tmp = Path(tempfile.mkdtemp())
+    src, out = tmp / "r.docx", tmp / "r.pdf"
+    shutil.copy(docx, src)
+    w = win32com.client.DispatchEx("Word.Application")
+    w.Visible, w.DisplayAlerts = False, 0
+    try:
+        d = w.Documents.Open(str(src))
+        for sid in (-20, -21):  # wdStyleTOC1, wdStyleTOC2: 목차가 한 쪽에 들어가게
+            pf = d.Styles(sid).ParagraphFormat
+            pf.SpaceBefore, pf.SpaceAfter, pf.LineSpacingRule = 0, 0, 0
+            d.Styles(sid).Font.Size = 10
+        for t in d.TablesOfContents:
+            t.Update()
+        d.Save()
+        d.SaveAs2(str(out), 17)
+        n = d.ComputeStatistics(2)
+        d.Close(0)
+    finally:
+        w.Quit()
+    shutil.copy(src, docx)
+    shutil.copy(out, pdf)
+    shutil.rmtree(tmp, ignore_errors=True)
+    return n
+
+
 def main():
+    info = dict(COVER)
+    if "--submit" in sys.argv:
+        info.update(json.loads(COVER_LOCAL.read_text(encoding="utf-8")))
     doc = Document()
     sec = doc.sections[0]
     sec.page_height, sec.page_width = Cm(29.7), Cm(21.0)
@@ -79,6 +150,8 @@ def main():
         set_font(doc.styles[name], size, True, "000000")
         doc.styles[name].paragraph_format.keep_with_next = True
 
+    cover(doc, info)
+    toc(doc)
     lines = SRC.read_text(encoding="utf-8").splitlines()
     i = 0
     while i < len(lines):
@@ -126,15 +199,27 @@ def main():
                 r.font.color.rgb = RGBColor(0, 0, 0)
         elif re.match(r"^\s*(- |\d+\. )", ln):
             indent = (len(ln) - len(ln.lstrip())) // 2
-            numbered = bool(re.match(r"^\s*\d+\. ", ln))
-            style = ("List Number" if numbered else "List Bullet") + (" 2" if indent else "")
-            p = doc.add_paragraph(style=style)
-            inline(p, re.sub(r"^\s*(- |\d+\. )", "", ln))
+            num = re.match(r"^\s*(\d+)\. ", ln)
+            if num:  # 자동 번호는 문서 전체로 이어져 9부터 시작하는 문제가 있어 글자로 쓴다
+                p = doc.add_paragraph()
+                p.paragraph_format.left_indent = Cm(0.6 + 0.6 * indent)
+                p.paragraph_format.first_line_indent = Cm(-0.6)
+                inline(p, f"{num.group(1)}. " + ln[num.end():])
+            else:
+                p = doc.add_paragraph(style="List Bullet" + (" 2" if indent else ""))
+                inline(p, ln.lstrip()[2:])
         elif s:
             inline(doc.add_paragraph(), s)
         i += 1
-    doc.save(DST)
-    print(DST)
+    if "--submit" in sys.argv:
+        out = SRC.parent.parent / "submit"
+        out.mkdir(exist_ok=True)
+        dst = out / "REPORT.docx"
+        doc.save(dst)
+        print("pages", to_pdf(dst, out / "REPORT.pdf"), out)
+    else:
+        doc.save(DST)
+        print("pages", to_pdf(DST, DST.with_suffix(".pdf")), DST)
 
 
 if __name__ == "__main__":

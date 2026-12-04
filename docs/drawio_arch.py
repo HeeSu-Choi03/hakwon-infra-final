@@ -46,8 +46,8 @@ def group(x, y, w, h, label, fill, stroke, dashed=False, fs=13):
     return box(x, y, w, h, label, st)
 
 
-def text(x, y, w, h, label, fs=11, color="#333333", bold=False, align="left"):
-    st = (f"text;html=1;whiteSpace=wrap;fontSize={fs};fontColor={color};align={align};verticalAlign=middle;"
+def text(x, y, w, h, label, fs=11, color="#333333", bold=False, align="left", va="middle"):
+    st = (f"text;html=1;whiteSpace=wrap;fontSize={fs};fontColor={color};align={align};verticalAlign={va};"
           + ("fontStyle=1;" if bold else ""))
     return box(x, y, w, h, label, st)
 
@@ -75,59 +75,56 @@ def vm(x, y, w, h, title, icons, note=""):
 
 
 # ── 바깥: 사용자, VPN, CI
-users = shape("networks.users", 10, 330, 60, 54, "학원 단말<br>(원장·강사)")
-vpn = icon("openvpn", 130, 338, 40, "VPN")
-gh = group(20, 20, 420, 120, "변경·배포 파이프라인", "#F8F9FA", "#BDC1C6", dashed=True)
-icon("githubactions", 40, 60, 34, "GitHub Actions")
-icon("terraform", 140, 60, 34, "Terraform")
-icon("trivy", 240, 60, 34, "Trivy")
-text(300, 52, 115, 60, "gitleaks<br>정책 검사 P1~P5<br>fmt·validate", fs=10)
+users = shape("networks.users", 10, 300, 60, 54, "학원 단말<br>(원장·강사)")
+vpn = icon("openvpn", 120, 308, 40, "VPN")
+gh = group(370, 10, 520, 95, "변경·배포 파이프라인", "#F8F9FA", "#BDC1C6", dashed=True)
+icon("githubactions", 395, 40, 30, "GitHub Actions")
+icon("terraform", 490, 40, 30, "Terraform")
+icon("trivy", 580, 40, 30, "Trivy")
+text(640, 36, 245, 50, "gitleaks · 정책 검사 P1~P5<br>fmt·validate · 앱 의존성 취약점", fs=10)
 
 # ── VPC
-vpc = group(240, 190, 1320, 570, "Redundant VPC (CloudStack, Terraform으로 생성)", "#F1F8E9", "#7CB342", fs=14)
-vr = shape("networks.router", 270, 335, 60, 40, "가상 라우터 2대<br>(VR, 이중화)", color="#1A73E8")
-text(312, 410, 135, 110, "<b>VR 기능</b><br>LB :443 → web 3대<br>포트포워딩 :2222, :3000<br>tier별 Network ACL<br>egress 허용 목록 + 전체 거부", fs=10)
+vpc = group(200, 130, 1280, 470, "Redundant VPC (CloudStack, Terraform으로 생성)", "#F1F8E9", "#7CB342", fs=14)
+vr = shape("networks.router", 225, 300, 60, 40, "가상 라우터 2대<br>(VR, 이중화)", color="#1A73E8")
+text(212, 175, 150, 100, "<b>VR 기능</b><br>LB :443 → web 3대<br>포트포워딩 :2222, :3000<br>tier별 Network ACL<br>egress 허용 목록 + 전체 거부", fs=10)
 
 # web tier
-web = group(450, 235, 640, 205, "web tier  — ACL: 443은 VPN·web·mgmt, 22·9100은 mgmt만", "#E3F2FD", "#64B5F6")
-w = [vm(470 + i * 205, 270, 190, 150, f"web0{i + 1} (1 vCPU)",
+web = group(370, 165, 640, 175, "web tier - ACL: 443은 VPN·web·mgmt, 22·9100은 mgmt만", "#E3F2FD", "#64B5F6")
+w = [vm(390 + i * 205, 195, 190, 115, f"web0{i + 1} (1 vCPU)",
        [("nginx", "Nginx TLS"), ("docker", "Docker"), ("fastapi", "FastAPI")], "node_exporter · 보안 지표") for i in range(3)]
-text(470, 418, 600, 20, "앱 실패(502/503/504) 시 옆 서버 :8443으로 우회 · 롤링 교체 시 LB에서 먼저 제외(drain)", fs=10, color="#1565C0")
+text(390, 312, 600, 22, "앱 실패(502/503/504) 시 옆 서버 :8443으로 우회 · 롤링 교체 시 LB에서 먼저 제외(drain)", fs=10, color="#1565C0")
 
 # data tier
-data = group(450, 470, 640, 240, "data tier  — ACL: 5432·6379는 web만, 복제·백업은 mgmt만", "#FCE4EC", "#F06292")
-d1 = vm(470, 505, 250, 150, "db01  Primary (2 vCPU)", [("postgresql", "PostgreSQL 16"), ("redis", "Redis 캐시")],
+data = group(370, 360, 640, 215, "data tier - ACL: 5432·6379는 web만, 복제·백업은 mgmt만", "#FCE4EC", "#F06292")
+d1 = vm(390, 392, 250, 115, "db01 Primary (2 vCPU)", [("postgresql", "PostgreSQL 16"), ("redis", "Redis 캐시")],
         "RLS(FORCE) · 감사 로그")
-d2 = vm(820, 505, 250, 150, "db02  Replica (2 vCPU)", [("postgresql", "PostgreSQL 16"), ("redis", "Redis")],
+d2 = vm(740, 392, 250, 115, "db02 Replica (2 vCPU)", [("postgresql", "PostgreSQL 16"), ("redis", "Redis")],
         "승격 대기 (pg_promote)")
-vip = box(735, 600, 70, 34, "VIP", "ellipse;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#FB8C00;fontStyle=1;fontSize=12;")
-text(470, 665, 600, 30, "Keepalived: Primary만 VIP 보유(pg_is_primary 검사) · 스트리밍 복제", fs=10, color="#AD1457")
+vip = box(655, 514, 70, 28, "VIP", "ellipse;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#FB8C00;fontStyle=1;fontSize=12;")
+text(390, 545, 600, 24, "web → VIP: SQL(TLS)·캐시 · Keepalived: Primary만 VIP 보유(pg_is_primary 검사)", fs=10, color="#AD1457")
 
 # mgmt tier
-mg = group(1120, 235, 420, 475, "mgmt tier  — ACL: 22(2222)·3000은 VPN만", "#EDE7F6", "#9575CD")
-mon = box(1140, 270, 380, 420, "mon  (bastion, 1 vCPU)", "rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#ffffff;"
+mg = group(1030, 165, 430, 410, "mgmt tier - ACL: 22(2222)·3000은 VPN만", "#EDE7F6", "#9575CD")
+mon = box(1045, 195, 400, 365, "mon (bastion, 1 vCPU)", "rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#ffffff;"
           "strokeColor=#9AA0A6;verticalAlign=top;fontStyle=1;fontSize=12;")
-icon("prometheus", 1170, 310, 36, "Prometheus")
-icon("grafana", 1295, 310, 36, "Grafana")
-icon("ubuntu", 1420, 310, 36, "SSH bastion")
-text(1160, 400, 345, 130, "<b>백업</b><br>pg_receivewal --synchronous (WAL 실시간, RPO 0)<br>매일 베이스 백업 AES-256 암호화<br><br>"
-     "<b>관측</b><br>node·postgres exporter, blackbox HTTPS 프로브(SLI)", fs=10)
-text(1160, 540, 345, 130, "<b>보안 경보</b><br>SSHAuthFailures · HttpAuthDeniedSpike<br>IntegrityViolation · SecurityTelemetryMissing<br>"
-     "TLSCertExpiringSoon<br><br><b>프로비저닝</b>: Terraform → bastion 경유 SSH로<br>cloud-config(NoCloud seed) 주입", fs=10)
-
-# 기존 자원(건드리지 않음)
-text(240, 770, 900, 22, "※ 이 VPC 밖의 기존 자원(8 vCPU / 64 GiB)은 조회만 하고 수정·삭제하지 않는다. 합계 VM 6대, 8 vCPU / 16 GB", fs=10, color="#5F6368")
+icon("prometheus", 1070, 225, 34, "Prometheus")
+icon("grafana", 1170, 225, 34, "Grafana")
+icon("prometheus", 1270, 225, 34, "Alertmanager")
+icon("ubuntu", 1370, 225, 34, "SSH bastion")
+text(1060, 290, 375, 260, "<b>백업</b><br>pg_receivewal (복제 슬롯, WAL 실시간 → RPO 0)<br>매일 베이스 백업(WAL 포함) AES-256 암호화<br>PC로 오프사이트 사본<br><br>"
+     "<b>관측</b><br>node·postgres exporter, blackbox HTTPS 프로브(SLI)<br><br><b>경보</b> → Alertmanager (page / ticket)<br>SLO 번레이트 · DB primary 없음 · 백업 수신 중단<br>SSH 대입 · 토큰 추측 · 설정 변조 · 수집 중단<br><br>"
+     "<b>프로비저닝</b><br>Terraform → bastion 경유 SSH로<br>cloud-config(NoCloud seed) 주입", fs=11, va="top")
 
 # ── 연결
 edge(users, vpn, "HTTPS")
 edge(vpn, vr, "443 / 2222 / 3000")
 edge(vr, web, "LB :443 → 3대 분산", color="#1A73E8", width=2, en=(0, 0.5))
-edge(w[1], vip, "SQL (TLS) · 캐시", color="#AD1457", ex=(0.5, 1), en=(0.5, 0))
-edge(vip, d1, "", color="#AD1457", ex=(0, 0.5), en=(1, 0.62))
+edge(w[1], vip, "", color="#AD1457", ex=(0.5, 1), en=(0.5, 0))
+edge(vip, d1, "", color="#AD1457", ex=(0, 0.5), en=(1, 0.85))
 edge(d1, d2, "스트리밍 복제", color="#AD1457", dashed=True, ex=(1, 0.3), en=(0, 0.3))
 edge(vr, mon, "SSH 2222 · Grafana 3000 (VPN 출처만)", color="#6A1B9A", dashed=True, ex=(0.5, 1), en=(0.5, 1))
-edge(d2, mon, "WAL 수신·백업", color="#6A1B9A", dashed=True, ex=(1, 0.7), en=(0, 0.75))
-edge(gh, vpc, "plan → 정책 검사 → apply", color="#844FBA", dashed=True, ex=(1, 0.5), en=(0.4, 0))
+edge(d2, mon, "WAL 수신·백업", color="#6A1B9A", dashed=True, ex=(1, 0.6), en=(0, 0.6))
+edge(gh, vpc, "plan → 정책 검사 → apply", color="#844FBA", dashed=True, ex=(0.5, 1), en=(0.5, 0))
 
 xml = ('<mxfile host="drawio"><diagram name="architecture"><mxGraphModel dx="1600" dy="950" grid="0" page="0">'
        '<root><mxCell id="0"/><mxCell id="1" parent="0"/>' + "".join(cells) + "</root></mxGraphModel></diagram></mxfile>")
