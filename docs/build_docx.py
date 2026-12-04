@@ -14,7 +14,7 @@ DST = SRC.with_suffix(".docx")
 # 제출용 표지(학번 포함)는 gitignore된 cover.local.json이 있을 때만 submit/에 만든다. 저장소용 PDF에는 학번을 넣지 않는다.
 COVER_LOCAL = SRC.parent / "cover.local.json"
 COVER = {"과목": "인프라설계및구축", "분반": "1분반", "과제": "최종과제",
-         "학과": "소프트웨어학과", "이름": "최희수", "제출일자": "2026.12.04"}
+         "학과": "소프트웨어학과", "이름": "최희수", "제출일자": "2026.12.05"}
 FONT = "맑은 고딕"
 
 
