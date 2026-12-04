@@ -203,9 +203,10 @@ def main():
             if n == 1:  # 제목: Title 스타일은 파란 밑줄이 붙어 일반 단락으로
                 r = doc.add_paragraph().add_run(s.lstrip("# "))
                 r.bold, r.font.size = True, Pt(20)
+                r._parent.paragraph_format.page_break_before = True  # 목차 쪽에 붙지 않게
             else:
                 h = doc.add_heading(s.lstrip("# "), level=n - 1)
-                if n == 2:
+                if n == 2 and not s.lstrip("# ").startswith("1."):
                     h.paragraph_format.page_break_before = True  # 장이 바뀌면 새 쪽에서
                 for r in h.runs:
                     r.font.color.rgb = RGBColor(0, 0, 0)
