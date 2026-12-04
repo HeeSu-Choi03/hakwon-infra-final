@@ -1,0 +1,20 @@
+PASS 틀린 비밀번호 → 401
+PASS 원장 로그인 200
+PASS 강사 로그인 200
+PASS 학생 로그인 200
+PASS 원장: 원생·미납액 조회
+PASS 원장: 수납 내역 조회
+PASS 강사: 원생 조회는 되지만 미납액은 받지 않음
+PASS 강사: 수납 처리 403
+PASS 강사: 수납 내역 403
+PASS 학생: 원생 목록 403
+PASS 학생: 출결 입력 403
+PASS 학생: 내 기록만 조회
+PASS 원장 토큰으로 학생 화면 API 403
+PASS 해오름 원장도 RLS로 자기 학원만
+PASS 기존 학원 API 토큰 계속 동작
+PASS 로그아웃 후 세션 무효 (401)
+PASS 같은 아이디 5회 실패 후 잠금 (429)
+PASS 화면 CSP·X-Frame-Options 헤더
+PASS API 문서(/docs) 비공개 → 404
+19/19 통과

@@ -17,7 +17,7 @@ docs/REPORT.md     리포트 원본 (REPORT.pdf·REPORT.docx와 같은 내용, �
 terraform/         인프라 코드
 scripts/           검증·시험 스크립트
 policies/          Policy as Code (plan JSON 검사)
-app/               FastAPI 앱, 스키마(RLS)
+app/               FastAPI 앱(로그인·역할별 화면 app/static), 스키마(RLS), 마이그레이션
 evidence/          측정 결과 원본
 ```
 
@@ -57,6 +57,7 @@ terraform apply                                 # plan 확인 후
 
 ```bash
 python scripts/smoke.py                 # 헬스·출석·수납·RLS 학원 격리
+python scripts/role_test.py             # 로그인·역할 권한(원장·강사·학생)·세션·잠금·보안 헤더 19개
 python scripts/kick.py                  # seed 재부팅 뒤 다른 tier에서 안 보이는 VM만 재부팅
 python scripts/load.py 50 60 50rps      # 부하
 python scripts/failover_web.py          # 웹 앱 장애

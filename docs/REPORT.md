@@ -13,17 +13,38 @@
 | 사용자 | 하는 일 | 볼 수 있어야 하는 범위 |
 |---|---|---|
 | 원장 | 수납 등록, 미납 확인, 전체 출결 조회 | 자기 학원 전체 |
-| 강사·데스크 | 등원·하원 체크, 반 명단 조회 | 자기 학원 |
+| 강사·데스크 | 등원·하원 체크, 반 명단 조회 | 자기 학원. 수납 정보는 보지 않는다 |
+| 학생·학부모 | 내 출결과 납부할 금액 확인 | 본인 기록만 |
 | 운영자(우리) | 인프라 운영, 장애 대응 | 인프라만. 학원 데이터는 원칙적으로 보지 않는다 |
 
 **주요 기능**
 - 원생 관리: 학원별 원생·반 명단 조회
 - 출결: 등원·하원 기록, 날짜·원생별 출결 조회
 - 수납: 수납 등록과 미납액 관리(동시에 들어와도 미납액이 정확히 줄고, 미납액보다 많이 받는 것은 거부)
-- 학원 분리: 학원(테넌트)별 접근 토큰. 다른 학원 데이터는 DB 단계에서 차단
+- 로그인과 역할: 원장·강사·학생 계정마다 보이는 화면과 할 수 있는 일이 다르다(1.3절)
+- 학원 분리: 다른 학원 데이터는 DB 단계에서 차단
 - 기록 보존: 출결·수납마다 감사 로그
 
-### 1.3 문제 → 요구사항 → 설계
+### 1.3 서비스 화면
+웹 화면은 로그인 한 장과 역할별 화면으로 나뉜다. 로그인하면 서버가 역할을 확인해 그 역할의 메뉴만 보여 준다. 화면에서 숨기는 것만으로는 부족하므로, 같은 규칙을 API에서도 검사한다(4.1절).
+
+| 역할 | 화면 | 할 수 있는 일 |
+|---|---|---|
+| 원장 | 대시보드, 출결 체크, 수납 관리 | 전체 현황 확인, 등원·하원 처리, 수납 등록 |
+| 강사 | 출결 체크 | 반별 원생 카드에서 등원·하원 처리. 미납액은 받지 않는다 |
+| 학생·학부모 | 내 학원생활 | 내 출결 기록, 납부할 금액과 납부 내역 확인 |
+
+![그림 1. 로그인 화면](../evidence/screenshots/08-web-login.jpg)
+
+![그림 2. 원장 대시보드: 원생 수, 미납, 이번 달 수납, 최근 출결](../evidence/screenshots/09-web-owner-dashboard.jpg)
+
+![그림 3. 출결 체크: 반별 탭과 원생 카드. 등원 5명, 하원 1명을 실제로 처리한 상태](../evidence/screenshots/10-web-attendance-check.jpg)
+
+![그림 4. 학생 화면: 본인 출결과 납부할 금액만 보인다](../evidence/screenshots/13-web-student.jpg)
+
+화면에 나오는 학원과 원생은 모두 시연용 가상 데이터다. 왼쪽 아래 "응답 서버"는 요청을 처리한 웹 서버 컨테이너로, 새로 고칠 때마다 로드밸런서가 나눈 서버가 바뀐다.
+
+### 1.4 문제 → 요구사항 → 설계
 | 문제 | 요구사항 | 설계로 반영한 것 |
 |---|---|---|
 | 다른 학원 데이터 노출 | 앱에 버그가 있어도 학원 간 조회 0건 | PostgreSQL RLS(FORCE). 앱은 테이블 소유자가 아닌 계정으로 접속 (2.3절) |
@@ -33,7 +54,7 @@
 | 수납 기록 유실 | 결제 기록은 잃으면 안 됨 | WAL 실시간 수신 → RPO 0 목표 |
 | 작은 예산 | 학원당 월 비용 1천 원 이하 | 8 vCPU 안에서 VM + Docker (8장) |
 
-### 1.4 우선순위와 트레이드오프
+### 1.5 우선순위와 트레이드오프
 | 순위 | 항목 | 이유 | 양보한 것 |
 |---|---|---|---|
 | 1 | 보안·규제 | 미성년자 개인정보와 수납 기록을 다룬다. 다른 학원에 보이면 바로 신뢰를 잃는다 | TLS·RLS·감사 로그로 지연이 늘어나는 것을 감수 |
@@ -41,14 +62,14 @@
 | 3 | 성능·확장 | 학원 트래픽은 작고 몰리는 시간대를 예측할 수 있다 | 자동 확장 없이 Terraform 변수로 수동 확장 |
 | 4 | 비용 | 교내 Solid Cloud를 쓴다 | 상용 단가는 8장에서 가정으로 계산 |
 
-### 1.5 규모 가정과 산정 근거
+### 1.6 규모 가정과 산정 근거
 - 학원 300곳 × 원생 평균 80명 = 원생 2만 4천 명 (가정)
 - 원생 1명당 하루 API 호출 약 6회(등원 1, 하원 1, 명단·출결 조회 4) → 하루 약 14만 건
 - 그중 60%가 오후 3~6시(3시간)에 몰린다 → 평균 약 8 RPS
 - 수업 시작 정각 전후로 다시 약 5배 몰린다 → **피크 약 40 RPS, 여유를 두어 목표는 50 RPS**
 - 부하 시험의 요청 비율도 이 가정을 따른다: 학생 목록 조회 70%, 등원 체크 25%, 수납 5%
 
-### 1.6 수치 목표와 결과
+### 1.7 수치 목표와 결과
 | 구분 | 목표 | 실측 | 근거 |
 |---|---|---|---|
 | 성능 | 50 RPS에서 p95 ≤ 300ms, 오류율 ≤ 1% | p95 146ms, 오류 0% | `evidence/load-50rps.txt` |
@@ -58,6 +79,7 @@
 | 백업 복구 | 암호화 백업에서 복구 가능 | 출석 9,135건 일치, 복구 21초. mon 소실 뒤 오프사이트 사본으로 4분 32초 | `evidence/restore-test.txt`, `dr-offsite.txt` |
 | 무중단 배포 | 가용성 99% 이상 | 롤링 교체 중 실패 0건 / 1,852건 (95% 신뢰 하한 99.84%) | `evidence/rolling-probe.txt` |
 | 테넌트 분리 | 다른 학원 데이터 조회 0건 | 9/9 통과 | `evidence/smoke-test.txt` |
+| 역할 권한 | 역할 밖의 요청은 모두 거부 | 19/19 통과 | `evidence/role-test.txt` |
 | 보안 탐지 | SSH 대입·토큰 추측·설정 변조 경보 | 3종 모두 탐지, 34~83초 | `evidence/security-monitoring.txt` |
 | 외부 개방 | 443, 2222, 3000만. 출처는 VPN 게이트웨이 1개 | 정책 P1·P4로 강제, 위반 0건 | `evidence/policy-check.txt` |
 | 긴급 패치 | HIGH 취약점 당일 반영, 무중단 | 7건 → 0건, 패치 중 실패 0건 / 1,811건 | `evidence/s5-*.txt` |
@@ -66,7 +88,7 @@
 ## 2. 아키텍처와 설계 근거
 
 ### 2.1 전체 구성도
-![그림 1. 전체 아키텍처](img/architecture.png)
+![그림 5. 전체 아키텍처](img/architecture.png)
 
 ### 2.2 자원 배분
 | VM | 오퍼링 | 수량 | vCPU | 메모리 |
@@ -117,13 +139,13 @@
 | 테넌트 분리 | RLS (공유 DB) | 학원별 DB | 학원 300곳에 DB 300개는 운영할 수 없다 |
 
 ### 2.6 워크플로우
-![그림 2. 요청 흐름과 변경·배포 흐름](img/flows.png)
+![그림 6. 요청 흐름과 변경·배포 흐름](img/flows.png)
 
 - **요청**: 학원 단말 → VR LB:443 → web Nginx(TLS) → 앱 → (Redis 캐시) → VIP → Primary DB
 - **배포**: 코드 수정 → `terraform fmt/validate` → `plan` → 정책 검사(P1~P5) → `apply` → 웹은 한 대씩 `-replace` (scripts/rolling.ps1)
 - **장애**: Prometheus 경보 → 대응 절차(6.2절) → 조치 → 회고
 
-![그림 3. 시나리오 대응 흐름 (6장의 S1·S4가 이 흐름을 따랐다)](img/incident.png)
+![그림 7. 시나리오 대응 흐름 (6장의 S1·S4가 이 흐름을 따랐다)](img/incident.png)
 
 ## 3. 구축과 재현성
 
@@ -134,9 +156,9 @@
 | `terraform/provision.tf` | bastion MTU 조정 → bastion 경유 SSH 프로비저닝 (mon은 마지막) |
 | `terraform/templates/*` | web/db/mon cloud-config, 보안 지표 스크립트, Grafana 대시보드 |
 
-![그림 4. 콘솔: VM 6대 (what은 다른 수업에서 쓰는 기존 VM)](../evidence/screenshots/01-console-vm.jpg)
+![그림 8. 콘솔: VM 6대 (what은 다른 수업에서 쓰는 기존 VM)](../evidence/screenshots/01-console-vm.jpg)
 
-![그림 5. 콘솔: VPC tier 3개와 tier별 ACL](../evidence/screenshots/02-console-vpc-tiers.jpg)
+![그림 9. 콘솔: VPC tier 3개와 tier별 ACL](../evidence/screenshots/02-console-vpc-tiers.jpg)
 
 - 모든 자원은 Terraform으로 만들었다. 같은 계정에 다른 수업에서 쓰는 기존 자원이 있어 콘솔과 API 조회에 함께 나오지만, 이 과제 코드와는 관계없다.
 - **재현성 시험**: `terraform destroy` → `apply` → 다시 `plan` (scripts/repro.ps1). 결과는 `evidence/repro.txt`:
@@ -183,7 +205,15 @@
 - SSH는 키 인증만 허용한다(`ssh_pwauth: false`). 내부 VM은 mon을 거쳐서만 들어갈 수 있다.
 - DB는 web tier에서 TLS(`hostssl`)로만 받는다. 복제는 data·mgmt tier에서만 받는다.
 
-![그림 6. 콘솔: web tier ACL (ingress는 필요한 출처만, egress는 마지막에 전체 거부)](../evidence/screenshots/03-console-acl-web.jpg)
+**서비스 로그인과 역할**
+- 비밀번호는 DB에 bcrypt 해시로만 저장한다. 시연 계정 비밀번호는 Terraform `random_password`로 만들어 state에만 있다.
+- 로그인하면 임의 세션 토큰을 주고, DB에는 그 해시만 둔다. 로그아웃하면 바로 지우고, 8시간이 지나면 만료된다.
+- 같은 아이디로 15분 안에 5번 틀리면 잠근다. 없는 아이디도 같은 시간이 걸리게 해서 아이디가 있는지 알 수 없게 했다.
+- 역할 검사는 API마다 서버에서 한다. 강사는 수납 API가 403이고 원생 목록에서 미납액을 받지 않는다. 학생은 `/my`로 본인 행만 조회한다. 학원 간 분리는 그대로 RLS가 맡는다.
+- 화면에는 스크립트를 우리 파일만 허용하는 CSP와 `X-Frame-Options: DENY`를 붙였다. 서버 값은 HTML이 아니라 글자로만 넣어 XSS를 막았다. API 문서(`/docs`)는 닫았다.
+- 새 테이블(계정·세션)은 DB VM을 다시 만들지 않도록 Terraform 마이그레이션(`terraform_data.migrate`)으로 primary에 적용했다.
+
+![그림 10. 콘솔: web tier ACL (ingress는 필요한 출처만, egress는 마지막에 전체 거부)](../evidence/screenshots/03-console-acl-web.jpg)
 
 ### 4.2 정적 분석과 Policy as Code
 - Trivy·Checkov에는 CloudStack 리소스 규칙이 없다(Trivy 0건, Checkov는 외부 정책 로드 실패). 그래서 plan JSON을 검사하는 `policies/check_plan.py`를 직접 만들었다.
@@ -208,7 +238,7 @@
 ### 4.4 보안 모니터링 (Prometheus + Grafana)
 가용성 지표만으로는 공격을 볼 수 없다. 그래서 같은 Prometheus·Grafana에 보안 지표를 더했다. 에이전트를 새로 깔지 않고, 이미 있는 node_exporter의 textfile collector를 썼다.
 
-![그림 7. 보안 모니터링 구성](img/security-monitoring.png)
+![그림 11. 보안 모니터링 구성](img/security-monitoring.png)
 
 | 지표 (`hakwon-secmon`, 1분마다) | 수집 위치 | 경보 | 대응하는 위협 |
 |---|---|---|---|
@@ -230,9 +260,9 @@
 | 잘못된 토큰으로 API 300회 | 280건 401, 20건 연결 시간 초과 | `HttpAuthDeniedSpike` | 82.7초 |
 | mon의 sshd_config에 한 줄 추가 | - | `IntegrityViolation` | 34.1초 |
 
-![그림 8. Grafana Security 대시보드 (시험 직후)](../evidence/screenshots/04-grafana-security.jpg)
+![그림 12. Grafana Security 대시보드 (시험 직후)](../evidence/screenshots/04-grafana-security.jpg)
 
-![그림 9. Grafana에서 본 Prometheus 경보 규칙 (가용성·보안)](../evidence/screenshots/05-grafana-alert-rules.jpg)
+![그림 13. Grafana에서 본 Prometheus 경보 규칙 (가용성·보안)](../evidence/screenshots/05-grafana-alert-rules.jpg)
 
 - 원복하자 불일치가 0으로 돌아왔다. 탐지 시간은 수집 주기(1분)에 경보 대기(`for`)를 더한 값이다. 더 빨라야 하면 수집 주기를 줄이면 된다.
 - 한계: 로그 기반이라 공격자가 root를 얻으면 로그와 스크립트를 지울 수 있다. 로그를 외부로 보내 보관하는 것은 다음 단계로 남겼다.
@@ -508,9 +538,9 @@
 | 수신기 재시작 뒤 WAL 지연 | - | 0바이트 (슬롯이 정지 동안의 WAL을 붙잡아 둠) |
 | 설정 변경이 plan에 보이는가 | 아니오 ("변경 0") | 예 (해당 VM 교체) |
 
-![그림 10. 수신기를 멈추자 BackupReceiverDown이 FIRING (severity=page, 조치 문구 포함)](../evidence/screenshots/06-prometheus-alert-firing.jpg)
+![그림 14. 수신기를 멈추자 BackupReceiverDown이 FIRING (severity=page, 조치 문구 포함)](../evidence/screenshots/06-prometheus-alert-firing.jpg)
 
-![그림 11. Alertmanager가 같은 경보를 page 수신처로 보냄](../evidence/screenshots/07-alertmanager-page-route.jpg)
+![그림 15. Alertmanager가 같은 경보를 page 수신처로 보냄](../evidence/screenshots/07-alertmanager-page-route.jpg)
 
 근거: `evidence/dr-offsite.txt`, `dr-mon-apply.log`(수정 전), `restore-test.txt`, `alert-rules.txt`.
 
@@ -544,7 +574,7 @@ Solid Cloud는 교내 자원이라 과금이 없다. 아래는 상용 클라우�
 | 백업 스토리지 50GB | 3,000원 | 1 | 3,000원 |
 | **합계** | | | **약 133,000원** |
 
-- 학원 300곳 기준 학원당 약 440원/월 (가정). 1.3절 목표(1천 원 이하)를 만족한다.
+- 학원 300곳 기준 학원당 약 440원/월 (가정). 1.4절 목표(1천 원 이하)를 만족한다.
 - **차별점**: 학원용 관리 서비스는 기능(알림톡, 시간표)으로 경쟁한다. 이 설계는 "다른 학원 데이터가 절대 안 보인다"(DB 수준 RLS)와 "등원 시간에 멈추지 않는다"(서버·DB 1대 장애 무중단 실측)를 숫자로 보여줄 수 있다. 학부모·원장에게 설명할 수 있는 신뢰 근거가 된다.
 - **규모 확대 위험**
   - 웹은 수평 확장이 된다. 계획된 교체는 drain으로 무중단이지만, VR LB에 헬스체크가 없어 갑작스러운 VM 장애는 대수가 늘수록 영향이 커진다.
@@ -560,4 +590,8 @@ Solid Cloud는 교내 자원이라 과금이 없다. 아래는 상용 클라우�
   - 줄바꿈(CRLF)
 - "설정했다"와 "동작한다"는 다르다. keepalived, exporter, egress ACL, 보안 지표 수집 모두 설정은 있었지만 동작하지 않았다. 장애·보안 시험과 대시보드 확인이 이것을 드러냈다.
 - 백업은 복원해 보기 전까지 가설이었다. mon 안의 복구 시험은 통과했지만, mon을 지우고 오프사이트 사본으로 복구해 보니 처음에는 되지 않았다(6.4절). 통과한 시험이 어떤 가정 위에 있는지 따로 적어 두어야 한다.
+- 화면을 추가해 롤링 배포하는 과정에서 세 가지를 새로 찾았다.
+  - 부팅 때 1400으로 낮춘 MTU가 몇 시간 뒤 1500으로 돌아가 있었다(DB 2대, mon). 원생 50명 조회처럼 응답이 큰 요청만 멈췄다. 1분마다 MTU를 다시 거는 `mtu_guard`를 Terraform으로 넣었다.
+  - 서버 한 대만 교체하려고 `-target`을 걸었는데, 다른 서버의 user-data 해시 기록까지 함께 갱신되어 나머지 두 대는 새 코드 없이 "교체 완료"로 남았다. 응답 헤더를 서버별로 확인해 발견했고, 이후 대마다 `-replace`로 교체했다.
+  - 위 문제로 중단된 첫 배포에서는 Terraform이 남은 두 대를 동시에 교체해 가용성이 98.26%까지 내려갔다. 이후 한 대씩 빼고·교체하고·다시 넣는 방식(`lb_drain.py --add`)으로 바꾼 배포는 100%(1,710/1,710, 1,268/1,268)였다.
 - 다음에 할 일: VM 갑작스러운 장애를 위한 LB 헬스체크(외부 LB 또는 감시 스크립트가 자동 drain), primary 자동 승격(펜싱 포함), mon 밖의 외부 감시, 오프사이트 복사 예약 실행과 불변 저장소, 로그 외부 보관, 의존성 주간 재검사.

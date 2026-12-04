@@ -87,6 +87,7 @@ locals {
     main_py      = base64gzip(file("${path.module}/../app/main.py"))
     requirements = base64gzip(file("${path.module}/../app/requirements.txt"))
     dockerfile   = base64gzip(file("${path.module}/../app/Dockerfile"))
+    static       = { for f in ["index.html", "app.js", "app.css"] : f => base64gzip(file("${path.module}/../app/static/${f}")) } # 화면
   }))]
   ud_db = [for i in range(2) : templatefile("${path.module}/templates/db.yaml.tftpl", merge(local.common, {
     hostname     = format("db%02d", i + 1)

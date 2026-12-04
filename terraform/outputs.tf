@@ -42,3 +42,9 @@ output "addrs" {
     tiers   = { for k, t in local.tiers : k => t.cidr }
   }
 }
+
+# 시연 계정(해오름 학원). 화면 출력 금지: terraform output -json demo_accounts 로만 꺼내 쓴다.
+output "demo_accounts" {
+  value     = { for k, v in random_password.demo : k => { username = { owner = "haeoreum", teacher = "teacher.park", student = "seoyeon" }[k], password = v.result } }
+  sensitive = true
+}

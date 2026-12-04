@@ -1,0 +1,24 @@
+﻿== web[0] 교체 18:11:25
+drain hakwon-web01: LB 멤버 ['hakwon-web02', 'hakwon-web03']
+
+exceptional situations such as recovering from errors or mistakes, or when
+Terraform specifically suggests to use it as part of an error message.
+only for exceptional situations such as recovering from errors or mistakes,
+or when Terraform specifically suggests to use it as part of an error
+Apply complete! Resources: 2 added, 3 changed, 2 destroyed.
+ssh : Connection timed out during banner exchange
+At C:\Users\cv368\AppData\Local\Temp\claude\7896d6afac82ed77\30c5a06f-f4bd-4120-947c-423c29368b53\scratchpad\rolling_ui
+4.ps1:8 char:10
++     $r = ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=NUL -o ...
++          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Connection time...banner exchange:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ssh : stdio forwarding failed
+At C:\Users\cv368\AppData\Local\Temp\claude\7896d6afac82ed77\30c5a06f-f4bd-4120-947c-423c29368b53\scratchpad\rolling_ui
+4.ps1:8 char:10
++     $r = ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=NUL -o ...
++          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (stdio forwarding failed:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 

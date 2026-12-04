@@ -1,0 +1,43 @@
+== web[0] 교체 18:18:53
+drain hakwon-web01: LB 멤버 ['hakwon-web02', 'hakwon-web03']
+Apply complete! Resources: 2 added, 3 changed, 2 destroyed.
+   web[0] 준비 안 됨 - 중단
+add hakwon-web01: LB 멤버 ['hakwon-web02', 'hakwon-web03', 'hakwon-web01']
+== web[1] 교체 18:32:24
+drain hakwon-web02: LB 멤버 ['hakwon-web03', 'hakwon-web01']
+Apply complete! Resources: 2 added, 0 changed, 2 destroyed.
+   web[1] 준비됨 18:37:41
+add hakwon-web02: LB 멤버 ['hakwon-web03', 'hakwon-web01', 'hakwon-web02']
+== web[2] 교체 18:37:50
+drain hakwon-web03: LB 멤버 ['hakwon-web01', 'hakwon-web02']
+Apply complete! Resources: 2 added, 0 changed, 2 destroyed.
+   web[2] 준비됨 18:44:29
+add hakwon-web03: LB 멤버 ['hakwon-web01', 'hakwon-web02', 'hakwon-web03']
+== 전체 apply (LB 정리·마이그레이션) 18:44:38
+  # terraform_data.migrate will be created
+  + resource "terraform_data" "migrate" {
+terraform_data.migrate: Creating...
+terraform_data.migrate: Provisioning with 'file'...
+terraform_data.migrate: Provisioning with 'file'...
+terraform_data.migrate: Provisioning with 'remote-exec'...
+terraform_data.migrate (remote-exec): Connecting to remote host via SSH...
+terraform_data.migrate (remote-exec):   Host: <db02>
+terraform_data.migrate (remote-exec):   User: ubuntu
+terraform_data.migrate (remote-exec):   Password: false
+terraform_data.migrate (remote-exec):   Private key: true
+terraform_data.migrate (remote-exec):   Certificate: false
+terraform_data.migrate (remote-exec):   SSH Agent: false
+terraform_data.migrate (remote-exec):   Checking Host Key: false
+terraform_data.migrate (remote-exec):   Target Platform: unix
+terraform_data.migrate (remote-exec): Using configured bastion host...
+terraform_data.migrate (remote-exec):   Host: <관리 공용IP>
+terraform_data.migrate (remote-exec):   User: ubuntu
+terraform_data.migrate (remote-exec):   Password: false
+terraform_data.migrate (remote-exec):   Private key: true
+terraform_data.migrate (remote-exec):   Certificate: false
+terraform_data.migrate (remote-exec):   SSH Agent: false
+terraform_data.migrate (remote-exec):   Checking Host Key: false
+terraform_data.migrate (remote-exec): Connected!
+terraform_data.migrate: Creation complete after 4s [id=9af46939-444d-0a1a-70d5-87cfa5cf4b0c]
+Apply complete! Resources: 4 added, 0 changed, 0 destroyed.
+끝 18:44:45

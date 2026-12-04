@@ -27,6 +27,11 @@ write_files:
   - path: /opt/hakwon/Dockerfile
     encoding: gz+b64
     content: ${dockerfile}
+%{ for f, c in static ~}
+  - path: /opt/hakwon/static/${f}
+    encoding: gz+b64
+    content: ${c}
+%{ endfor ~}
   - path: /etc/hakwon/app.env
     permissions: "0600"
     content: |

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>학원장부</title>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<!-- 로그인 -->
+<div id="login-view" class="login" hidden>
+  <section class="hero">
+    <div class="brand big"><span class="logo">장</span><div><b>학원장부</b><small>출결 · 수납 관리</small></div></div>
+    <h1>원장님은 수납을,<br>선생님은 출결을,<br>학생은 내 기록을.</h1>
+    <ul class="points">
+      <li>등원·하원을 한 번에 체크하고 기록은 자동 보관</li>
+      <li>미납 원생과 금액을 한눈에, 수납은 즉시 반영</li>
+      <li>학원별 데이터는 데이터베이스에서 완전히 분리</li>
+    </ul>
+  </section>
+  <section class="login-card">
+    <h2>로그인</h2>
+    <p class="muted">학원에서 발급받은 계정으로 로그인하세요.</p>
+    <form id="login-form">
+      <label>아이디<input id="username" autocomplete="username" required maxlength="64"></label>
+      <label>비밀번호<input id="password" type="password" autocomplete="current-password" required maxlength="128"></label>
+      <button class="primary">로그인</button>
+      <p id="login-msg" class="error"></p>
+    </form>
+    <div class="roles"><span>원장</span><span>강사</span><span>학생·학부모</span></div>
+  </section>
+</div>
+
+<!-- 로그인 후 -->
+<div id="app-view" class="shell" hidden>
+  <aside class="side">
+    <div class="brand"><span class="logo">장</span><div><b>학원장부</b><small id="tenant-name"></small></div></div>
+    <nav id="nav"></nav>
+    <div class="side-foot"><span id="host" class="chip"></span></div>
+  </aside>
+  <div class="main">
+    <header class="bar">
+      <div><h1 id="page-title"></h1><span id="today" class="muted"></span></div>
+      <div class="user"><span id="role-chip" class="chip role"></span><b id="user-name"></b><button id="logout" class="ghost">로그아웃</button></div>
+    </header>
+    <main id="content"></main>
+  </div>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="/app.js"></script>
+</body>
+</html>
