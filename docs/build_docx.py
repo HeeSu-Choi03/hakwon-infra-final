@@ -57,10 +57,16 @@ def table(doc, rows):
     t = doc.add_table(rows=1 + len(body), cols=len(head))
     t.style = "Table Grid"
     t.alignment = WD_TABLE_ALIGNMENT.CENTER
+    t.autofit = False
+    # 열 너비를 글자 수에 비례해 나눈다(긴 설명 열이 좁아져 행이 길어지는 것 방지). 최소 1.6cm.
+    need = [max(len(r[j]) if j < len(r) else 0 for r in [head] + body) ** 0.8 + 3 for j in range(len(head))]
+    widths = [max(Cm(1.6), int(Cm(17) * n / sum(need))) for n in need]
     for i, row in enumerate([head] + body):
         for j, txt in enumerate(row[: len(head)]):
             c = t.cell(i, j)
+            c.width = widths[j]
             c.paragraphs[0].paragraph_format.space_after = Pt(0)
+            c.paragraphs[0].paragraph_format.line_spacing = 1.0
             inline(c.paragraphs[0], txt)
             for r in c.paragraphs[0].runs:
                 r.font.size = Pt(9)
@@ -175,7 +181,8 @@ def main():
             continue
         m = re.match(r"!\[([^\]]*)\]\(([^)]+)\)", s)
         if m:
-            doc.add_picture(str(SRC.parent / m.group(2)), width=Cm(17))
+            # 캡처는 글자가 읽히는 선에서 줄이고, 직접 그린 구성도는 전체 폭
+            doc.add_picture(str(SRC.parent / m.group(2)), width=Cm(12 if "screenshots" in m.group(2) else 17 if "architecture" in m.group(2) else 14))
             doc.paragraphs[-1].alignment = 1
             if m.group(1):
                 cap = doc.add_paragraph()
