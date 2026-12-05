@@ -5,6 +5,12 @@
 공개 저장소: https://github.com/HeeSu-Choi03/hakwon-infra-final
 (주소·학번 같은 환경 정보는 저장소에 두지 않는다. 주소는 `terraform.tfvars`와 `terraform output`에서만 쓴다.)
 
+## 구성도
+
+![전체 아키텍처](docs/img/architecture.png)
+
+자세한 설계 근거와 측정 결과는 [docs/REPORT.md](docs/REPORT.md) (PDF: docs/REPORT.pdf).
+
 ## 구성
 
 ```
@@ -15,7 +21,7 @@ THIRD_PARTY.md     오픈소스 라이선스·출처
 docs/REPORT.md     리포트 원본 (REPORT.pdf·REPORT.docx와 같은 내용, 그림은 docs/img/)
 .github/workflows  push마다 fmt·validate·Trivy·정책 selftest·gitleaks
 terraform/         인프라 코드
-scripts/           검증·시험 스크립트
+scripts/           검증·테스트 스크립트
 policies/          Policy as Code (plan JSON 검사)
 app/               FastAPI 앱(로그인·역할별 화면 app/static), 스키마(RLS), 마이그레이션
 evidence/          측정 결과 원본
@@ -35,7 +41,7 @@ terraform plan
 terraform apply                                 # plan 확인 후
 ```
 
-## 주요 수치 (2026-12-03 실측, 근거는 evidence/)
+## 주요 수치 (실측, 근거는 evidence/)
 
 | 항목 | 값 |
 |---|---|
@@ -52,6 +58,8 @@ terraform apply                                 # plan 확인 후
 | destroy → apply | 255초 + 274초, 다시 plan 변경 0 |
 | 정책 검사 P1~P5 | 위반 0건 |
 | 테넌트 격리 스모크 | 9/9 통과 |
+| 로그인·역할 권한 | 19/19 통과 |
+| 캐시 히트율 (50 RPS) | 91.3% |
 
 ## 검증 스크립트
 
@@ -60,12 +68,13 @@ python scripts/smoke.py                 # 헬스·출석·수납·RLS 학원 격
 python scripts/role_test.py             # 로그인·역할 권한(원장·강사·학생)·세션·잠금·보안 헤더 19개
 python scripts/kick.py                  # seed 재부팅 뒤 다른 tier에서 안 보이는 VM만 재부팅
 python scripts/load.py 50 60 50rps      # 부하
+python scripts/cache_hit.py 50 60       # 부하 중 Redis 캐시 히트율
 python scripts/failover_web.py          # 웹 앱 장애
 python scripts/failover_db.py           # DB 장애 (RTO/RPO)
 python scripts/offsite_backup.py        # mon 백업을 암호화 번들로 PC에 복사 (3-2-1 오프사이트)
 powershell -File scripts/rolling.ps1    # 웹 롤링 교체 + 가용성 프로브
 powershell -File scripts/repro.ps1      # destroy → apply
 python policies/check_plan.py <plan.json>
-python scripts/sec_test.py              # 보안 경보 시험 (SSH 대입, 토큰 추측, 설정 변조)
+python scripts/sec_test.py              # 보안 경보 테스트 (SSH 대입, 토큰 추측, 설정 변조)
 python docs/diagrams.py; python docs/build_docx.py   # 그림 생성 → REPORT.docx
 ```
