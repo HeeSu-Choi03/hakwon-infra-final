@@ -133,10 +133,10 @@ def secmon():
 
 def incident():
     fig, ax = canvas(11, 2.6)
-    ax.text(0.2, 3.75, "③ 시나리오(장애·보안 사고) 대응 흐름", fontsize=11, weight="bold")
+    ax.text(0.2, 3.75, "시나리오(장애·보안 사고) 대응 흐름", fontsize=11, weight="bold")
     steps = [("탐지\nPrometheus 경보\n(가용성·보안)", C["mgmt"]), ("확인\n대시보드·로그\n범위 판단", "#FFFFFF"),
-             ("런북 조치\npg_promote,\nACL 차단 등", C["vr"]), ("개선\nTerraform 변경\nplan → apply", C["web"]),
-             ("검증\nsmoke·부하·\n재시험 수치", "#FFFFFF"), ("포스트모템\n근본 원인\n재발 방지", "#FDECEA")]
+             ("대응 절차\nreplica 승격,\nACL 차단 등", C["vr"]), ("개선\nTerraform 변경\nplan → apply", C["web"]),
+             ("검증\nsmoke·부하·\n재테스트 수치", "#FFFFFF"), ("포스트모템\n근본 원인\n재발 방지", "#FDECEA")]
     for i, (s, c) in enumerate(steps):
         box(ax, 0.2 + i * 2.95, 1.0, 2.35, 1.9, s, c, fs=8.8)
         if i:

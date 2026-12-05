@@ -151,6 +151,7 @@
 | `terraform/network.tf` | VPC, tier, ACL(ingress/egress, 전체 거부), 공용 IP, LB, 포트포워딩 |
 | `terraform/compute.tf` | 시크릿 생성, VM 6대, cloud-config 렌더링 |
 | `terraform/provision.tf` | bastion MTU 조정 → bastion 경유 SSH 프로비저닝 (mon은 마지막) |
+| `terraform/variables.tf`, `outputs.tf` | 변수와 출력값을 분리. 실제 값은 `terraform.tfvars`(gitignore)에만 두고 저장소에는 `terraform.tfvars.example`만 공개 |
 | `terraform/templates/*` | web/db/mon cloud-config, 보안 지표 스크립트, Grafana 대시보드 |
 
 ![그림 7. 콘솔: VM 6대 (what은 다른 수업에서 쓰는 기존 VM)](../evidence/screenshots/01-console-vm.jpg)
@@ -223,17 +224,20 @@
 
 - 앱 코드도 `trivy fs --scanners vuln,secret,misconfig app`으로 검사했다. 시크릿 0, Dockerfile 설정 문제 0건이다 (`evidence/trivy-app.txt`). 의존성 취약점도 0건이었지만, 이것은 직접 의존성 목록만 본 결과였다. 실행 중인 컨테이너를 검사하자 HIGH 3건이 나왔다(6.4절 S5). 지금은 설치 전체를 고정하고 CI가 HIGH 이상이면 실패시킨다. Trivy가 보지 않는 CloudStack 방화벽·ACL은 정책 P1~P5로 보완했다. P5는 S4에서 egress가 기본 허용인 것을 발견하고 새로 만든 규칙이다.
 - 일부러 규칙을 어긴 샘플을 넣어(`--selftest`) 다섯 규칙이 모두 잡히는지 확인했다. 현재 plan은 위반 0건이다.
+![그림 9. 정적 분석과 정책 검사 결과 (Trivy 설정·의존성 0건, 정책 위반 0건)](../evidence/screenshots/14-static-analysis.png)
+
 - 파이프라인: `.github/workflows/check.yml`이 push마다 fmt·validate, Trivy(설정 + 앱 의존성 취약점), 정책 selftest, gitleaks(커밋 이력 전체)를 실행한다. apply는 VPN 안에서 사람이 plan을 확인한 뒤 실행한다.
 
 ### 4.3 시크릿과 환경 정보 관리
 - API 키는 `terraform.tfvars`(gitignore)에만 둔다. DB, Redis, Grafana, 백업, 학원 토큰은 Terraform이 생성한다.
 - 사설 대역과 VPN 주소도 tfvars 변수로 뺐다. 검증 스크립트는 `terraform output addrs`에서 주소를 읽는다. 저장소와 리포트의 주소·화면은 스크립트로 가린다.
+- 오픈소스(PostgreSQL, Redis, FastAPI, Nginx, Prometheus, Grafana 등)는 이름·버전·라이선스·출처를 `THIRD_PARTY.md`에 정리했다. 그대로 복사한 코드는 없다.
 - 커밋 전 `gitleaks`로 검사한다. plan 파일과 `terraform show -json` 출력에는 sensitive 값이 평문으로 들어가므로 `.gitignore`에 넣었다 (6.3절).
 
 ### 4.4 보안 모니터링 (Prometheus + Grafana)
 가용성 지표만으로는 공격을 볼 수 없다. 그래서 같은 Prometheus·Grafana에 보안 지표를 더했다. 에이전트를 새로 깔지 않고, 이미 있는 node_exporter의 textfile collector를 썼다.
 
-![그림 9. 보안 모니터링 구성](img/security-monitoring.png)
+![그림 10. 보안 모니터링 구성](img/security-monitoring.png)
 
 | 지표 (1분마다) | 수집 위치 | 경보 | 대응하는 위협 |
 |---|---|---|---|
@@ -255,7 +259,7 @@
 | 잘못된 토큰으로 API 300회 | 280건 401, 20건 연결 시간 초과 | 인증 실패 급증 경보 | 82.7초 |
 | mon의 sshd_config에 한 줄 추가 | - | 설정 변조 경보 | 34.1초 |
 
-![그림 10. Grafana Security 대시보드 (테스트 직후)](../evidence/screenshots/04-grafana-security.jpg)
+![그림 11. Grafana Security 대시보드 (테스트 직후)](../evidence/screenshots/04-grafana-security.jpg)
 
 - 탐지 시간은 수집 주기(1분)에 경보 대기(`for`)를 더한 값이다. 더 빨라야 하면 수집 주기를 줄이면 된다.
 - 한계: 로그 기반이라 공격자가 root를 얻으면 로그와 스크립트를 지울 수 있다. 로그를 외부로 보내 보관하는 것은 다음 단계로 남겼다.
@@ -288,6 +292,7 @@
 
 - **병목 찾기**: web 2대일 때 400 RPS 부하 중 `vmstat`을 보니 web01은 CPU user 78% + sys 20~22%로 유휴가 0~1%였다. db01은 유휴가 78%였다. 그래서 병목은 웹 CPU(Small 1 vCPU)다.
 - **조치**: 웹 대수 변수를 2 → 3으로 바꿨다(Terraform 변수 하나). 400 RPS의 p95가 1167ms에서 126ms로 줄었다. 남은 CPU 한도가 0이라 더 늘릴 수는 없다.
+- 캐시: 원생 목록 조회는 Redis에 10초 캐시하고 출결·수납이 기록되면 지운다. 50 RPS로 60초 동안 측정한 히트율은 **91.3%**(hits 1,946 / misses 186)이고, 이때 p95는 135ms였다 (`evidence/cache-hit.txt`).
 - 목표 피크(50 RPS)의 8배에서도 p95가 300ms 아래다. 등원 시간 쏠림이 가정보다 훨씬 커도 버틴다.
 
 ### 5.2 웹 장애
@@ -322,6 +327,7 @@
 ### 5.5 SLI / SLO
 - SLI: blackbox HTTPS 프로브 성공률 `avg(avg_over_time(probe_success[5m]))` (Prometheus 기록 규칙)
 - SLO: 월 99.9%. **에러버짓 = 100% − 99.9% = 0.1% → 30일 × 24 × 60 × 0.001 = 43.2분**.
+- 결과: 테스트 기간에 쓴 예산은 0.44%(아래 표)로 SLO 99.9%를 **달성**했다.
 - 에러버짓 정책: 예산이 남으면 평소처럼 배포한다. 다 쓰면 보안 패치(S5 같은 경우)와 긴급 수정 외 배포를 멈추고 안정화에 집중한다.
 - 테스트에서 쓴 예산 (계획된 테스트도 사용자 영향으로 계산):
 
@@ -362,6 +368,8 @@
 | 재현성 | 코드만으로 다시 만들 수 있음 | destroy 255초 → apply 274초, 다시 plan 변경 0 | `evidence/repro.txt` |
 
 ## 6. 시나리오 대응
+![그림 12. 시나리오 대응 흐름](img/incident.png)
+
 네 시나리오를 같은 틀로 정리했다: **상황·목표 → 타임라인(주입·감지·완화·복구) → 조치와 설계 변경 → 전후 수치 → 포스트모템**. 시각은 KST로 통일했다. 포스트모템에서는 누가 실수했는지보다 그 실수가 걸러지지 않은 구조를 원인으로 보았다. 원인은 트리거(직접 계기)·잠재 요인(원래 있던 결함)·증폭 요인(피해를 키운 조건)으로 나눴다.
 
 | 시나리오 | 대응 목표 | 감지 지연 | 완화까지 | 복구까지 | 목표 달성 |
@@ -443,7 +451,7 @@
 | 수신기 재시작 뒤 WAL 지연 | - | 0바이트 (슬롯이 정지 동안의 WAL을 붙잡아 둠) |
 | 설정 변경이 plan에 보이는가 | 아니오 ("변경 0") | 예 (해당 VM 교체) |
 
-![그림 11. 수신기를 멈추자 WAL 수신 중단 경보(BackupReceiverDown)가 FIRING (severity=page, 조치 문구 포함)](../evidence/screenshots/06-prometheus-alert-firing.jpg)
+![그림 13. 수신기를 멈추자 WAL 수신 중단 경보(BackupReceiverDown)가 FIRING (severity=page, 조치 문구 포함)](../evidence/screenshots/06-prometheus-alert-firing.jpg)
 
 근거: `evidence/dr-offsite.txt`, `dr-mon-apply.log`(수정 전), `restore-test.txt`, `alert-rules.txt`.
 
@@ -539,25 +547,24 @@
 | 요소 | 이 저장소의 수단 | 막는 것 |
 |---|---|---|
 | 지침 | [CLAUDE.md](../CLAUDE.md): 시크릿 금지, Terraform 전용, 기존 자원 수정 금지, 실측만 기록 | 규칙을 모르는 실수 |
-| 권한 | CloudStack API 키는 tfvars에만, AI는 파일을 읽지 않고 스크립트가 값을 출력하지 않음. 기존 자원은 조회만 | 키 노출, 남의 자원 변경 |
+| 권한 | API 키는 tfvars에만 두고 AI는 읽지 않음. 기존 자원은 조회만 | 키 노출, 남의 자원 변경 |
 | 도구 제한 | [.claude/settings.json](../.claude/settings.json): tfvars·tfstate·오프사이트 백업 읽기와 `import`·강제 push 금지. `apply`·`destroy`·`push`·`terraform show -json`은 확인 요청 | 시크릿 출력, 되돌릴 수 없는 변경 |
-| 사람 승인과 기록 | 상태 있는 서버 교체 plan은 멈추고 확인, 콘솔·Grafana 로그인은 사람이 직접, 틀린 사례는 ai-log | 책임이 AI로 넘어가는 것 |
+| 사람 승인과 기록 | DB 교체 plan은 멈추고 확인, 로그인은 사람이 직접, 틀린 사례는 ai-log | 책임이 AI로 넘어가는 것 |
 ### 7.1 AI 결과를 확인한 방법
 - 구성도를 보여 주고 단일 장애점을 찾아 달라고 했다. AI가 짚은 VR LB의 헬스체크 부재는 웹 장애 테스트(성공률 50%)로 직접 확인한 뒤 서버 간 우회를 넣었다.
 - Terraform과 부하 테스트 스크립트는 초안을 받아 썼다. Terraform은 `validate`·`plan`·정책 검사를 통과한 것만 apply했고, 부하 결과는 원본 출력에서 요청 비율과 오류 수를 다시 확인했다.
 - 정책 규칙(P1~P5)도 초안을 받은 뒤, 일부러 규칙을 어긴 샘플을 넣어 실제로 걸러지는지 확인했다. 포스트모템 초안의 타임라인과 수치는 `evidence/`의 내 기록으로 맞췄다.
-- "됐다"는 AI의 보고는 믿지 않고 명령 출력과 수치로만 판단했다. 콘솔·Grafana 로그인과 화면 확인, 기존 자원 범위 판단, 상태 있는 서버 교체 승인은 내가 직접 했다.
+- "됐다"는 AI의 보고는 믿지 않고 명령 출력과 수치로만 판단했다.
 
 ### 7.2 AI가 틀린 사례 분석
-틀린 사례 12건을 [ai-log.md](../ai-log.md)에 남겼다. 그중 피해가 컸을 세 건을 분석했다.
+[ai-log.md](../ai-log.md)의 틀린 사례 12건 중 피해가 컸을 세 건이다. 세 건 모두 코드는 맞았고 첫 테스트도 통과했지만 확인 범위가 좁았다. 그래서 AI 결과는 실제 운영 조건에서 다시 확인한다.
 
 | AI 결과 | 무엇이 틀렸나 | 어떻게 알았나 | 수정과 교훈 |
 |---|---|---|---|
-| 앱 의존성 검사를 `requirements.txt`에만 돌리고 "취약점 0건"으로 보고 | 이 파일엔 직접 의존성만 있어, 실제 설치된 하위 의존성(starlette)의 HIGH 3건을 놓침 | 운영 컨테이너 안의 설치 목록을 따로 검사 (6.4절) | 설치 전체를 고정하고 CI가 HIGH 이상이면 실패. 검사 대상이 실제 배포물과 같은지 먼저 확인한다 |
-| 백업을 슬롯 없는 WAL 수신 + WAL 없는 베이스 백업으로 설계하고 mon 안에서만 복구 테스트 | 수신기가 멈춰 WAL이 끊겼고, 베이스 백업만으로는 복구 불가 | mon을 지우고 오프사이트 사본으로 복구해 보니 실패 (6.2절) | 슬롯·WAL 포함 백업·수신 중단 경보 추가. "통과한 테스트"가 어떤 가정 위에 있는지 따져 본다 |
-| MTU 1400을 부팅 때 한 번만 설정 | 몇 시간 뒤 DB·mon의 MTU가 1500으로 돌아가 큰 응답만 멈춤 | 원생 목록 조회만 응답이 없어 서버별 MTU를 확인 | 1분마다 다시 거는 Terraform 자원 추가. 설정은 한 번이 아니라 계속 유지되는지 확인한다 |
+| 의존성 검사를 직접 의존성 목록에만 돌리고 "0건" 보고 | 하위 의존성(starlette)의 HIGH 3건을 놓침 | 운영 컨테이너 안의 설치 목록을 따로 검사 (6.4절) | 설치 전체 고정, CI가 HIGH 이상이면 실패. 검사 대상이 배포물과 같은지 확인한다 |
+| 백업 복구를 mon 안에서만 테스트 | WAL 수신이 끊겼고 베이스 백업만으로는 복구 불가 | mon을 지우고 오프사이트 사본으로 복구해 보니 실패 (6.2절) | 슬롯·WAL 포함 백업·수신 중단 경보 추가. 테스트의 가정을 따져 본다 |
+| MTU 1400을 부팅 때 한 번만 설정 | 몇 시간 뒤 DB·mon의 MTU가 1500으로 돌아가 큰 응답만 멈춤 | 원생 목록 조회만 응답이 없어 서버별 MTU를 확인 | 1분마다 다시 거는 Terraform 자원 추가. 설정이 유지되는지도 확인한다 |
 
-- 공통점: 세 건 모두 AI의 코드는 문법상 맞았고 처음 테스트도 통과했다. 틀린 것은 "어디까지 확인했는가"의 범위였다. 그래서 AI 결과는 실제 운영 조건(배포된 컨테이너, mon 밖 사본, 몇 시간 뒤)에서 다시 확인하는 것을 기준으로 삼았다.
 
 ## 8. 비용과 상용화
 Solid Cloud는 교내 자원이라 과금이 없다. 아래는 상용 클라우드 단가를 **가정**한 값이다.

@@ -1,0 +1,2 @@
+부하 50 RPS × 60초 동안 Redis GET
+hits 1946, misses 186, 히트율 91.3%

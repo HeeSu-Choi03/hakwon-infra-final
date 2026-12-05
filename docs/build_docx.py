@@ -205,6 +205,13 @@ def main():
                 r.bold, r.font.size = True, Pt(20)
                 r._parent.paragraph_format.page_break_before = True  # 목차 쪽에 붙지 않게
             else:
+                if n == 2:  # 새 장 직전의 빈 단락은 지운다(그것만 넘어가 빈 쪽이 생김)
+                    body = doc.element.body
+                    while True:
+                        last = body[-2] if body[-1].tag.endswith("sectPr") else body[-1]
+                        if not (last.tag.endswith("}p") and not "".join(last.itertext()).strip()):
+                            break
+                        body.remove(last)
                 h = doc.add_heading(s.lstrip("# "), level=n - 1)
                 if n == 2 and not s.lstrip("# ").startswith("1."):
                     h.paragraph_format.page_break_before = True  # 장이 바뀌면 새 쪽에서
