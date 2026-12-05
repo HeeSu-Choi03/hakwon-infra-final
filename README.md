@@ -18,7 +18,7 @@ README.md          소개, 구성도, 주요 수치, 실행 방법
 CLAUDE.md          AI 작업 지침
 ai-log.md          AI 활용 기록
 THIRD_PARTY.md     오픈소스 라이선스·출처
-docs/REPORT.md     리포트 원본 (REPORT.pdf·REPORT.docx와 같은 내용, 그림은 docs/img/)
+docs/REPORT.md     리포트 원본 (REPORT.pdf와 같은 내용, 그림은 docs/img/)
 .github/workflows  push마다 fmt·validate·Trivy·정책 selftest·gitleaks
 terraform/         인프라 코드
 scripts/           검증·테스트 스크립트
@@ -76,5 +76,4 @@ powershell -File scripts/rolling.ps1    # 웹 롤링 교체 + 가용성 프로�
 powershell -File scripts/repro.ps1      # destroy → apply
 python policies/check_plan.py <plan.json>
 python scripts/sec_test.py              # 보안 경보 테스트 (SSH 대입, 토큰 추측, 설정 변조)
-python docs/diagrams.py; python docs/build_docx.py   # 그림 생성 → REPORT.docx
 ```
