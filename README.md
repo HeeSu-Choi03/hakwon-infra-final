@@ -21,10 +21,11 @@ THIRD_PARTY.md     오픈소스 라이선스·출처
 docs/REPORT.md     리포트 원본 (REPORT.pdf와 같은 내용, 그림은 docs/img/)
 .github/workflows  push마다 fmt·validate·Trivy·정책 selftest·gitleaks
 terraform/         인프라 코드
-scripts/           검증·테스트 스크립트
+  templates/       서버 설정(config): Nginx·PostgreSQL·Keepalived·Redis·Prometheus 경보·Grafana 대시보드 cloud-config
+scripts/           테스트(tests): 부하·캐시·웹/DB 장애·롤링 교체·보안 경보·격리·역할 권한
 policies/          Policy as Code (plan JSON 검사)
 app/               FastAPI 앱(로그인·역할별 화면 app/static), 스키마(RLS), 마이그레이션
-evidence/          측정 결과 원본
+evidence/          측정 결과 원본과 캡처(screenshots/). 시나리오 기록은 리포트 6장 + evidence/s4-*, s5-*, dr-*, failover-db.txt
 ```
 
 ## 실행 방법
